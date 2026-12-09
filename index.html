@@ -77,7 +77,7 @@
     } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
     const firebaseConfig = {
-      apiKey: "AIzaSyA05-RAZ98cKfTwSPIB3xXb_kavU5AjZ1Q",
+      apiKey: "REPLACE_WITH_NEW_RESTRICTED_KEY",
       authDomain: "space-shift-crew.firebaseapp.com",
       projectId: "space-shift-crew",
       storageBucket: "space-shift-crew.firebasestorage.app",
@@ -581,7 +581,8 @@
             setTimeLogs(sandboxData.timeLogs);
             setJobUpdates(sandboxData.jobUpdates);
           } else {
-            const myAssignedJobs = sandboxData.jobs.filter((j) => (j.assignedCrewIds || []).includes(currentUid));
+            // Preview: crew see all jobs (open visibility), same as live mode above.
+            const myAssignedJobs = sandboxData.jobs;
             const myJobIds = new Set(myAssignedJobs.map((j) => j.id));
             setJobs(myAssignedJobs);
             setTimeOffList(sandboxData.timeOff.filter((r) => r.crewId === currentUid));
@@ -596,9 +597,10 @@
         if (!fb || !authUser || !userProfile) return;
         const isOwner = userProfile.role === "owner";
 
-        const jobsQuery = isOwner
-          ? fb.collection(fb.db, "jobs")
-          : fb.query(fb.collection(fb.db, "jobs"), fb.where("assignedCrewIds", "array-contains", authUser.uid));
+        // Open crew visibility (Dec 9, 2026 fix): all logged-in crew see all posted jobs
+        // and can claim a spot until the job is full. Previously crew only saw jobs
+        // where their UID was already in assignedCrewIds.
+        const jobsQuery = fb.collection(fb.db, "jobs");
 
         const unsubJobs = fb.onSnapshot(
           jobsQuery,
@@ -678,8 +680,9 @@
           return () => unsub();
         }
 
+        // Open visibility for job board updates too, matching the open jobs listener above.
         const unsub = fb.onSnapshot(
-          fb.query(fb.collection(fb.db, "jobUpdates"), fb.where("assignedCrewIds", "array-contains", authUser.uid)),
+          fb.collection(fb.db, "jobUpdates"),
           (snap) => {
             const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
             list.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
@@ -807,27 +810,36 @@
 
       const handleCrewJobResponse = async (job, status) => {
         const uid = userProfile.uid;
-        if (status === "accepted") {
-          const currentResp = (job.responses && job.responses[uid]) || "pending";
-          const { maxWorkers, acceptedCount } = getJobCapacityStats(job);
-          if (currentResp !== "accepted" && maxWorkers !== null && acceptedCount >= maxWorkers) {
-            showToast("All spots on this job are already filled.");
-            return;
-          }
+        const currentResp = (job.responses && job.responses[uid]) || "pending";
+        // Capacity check: count accepted crew. A crew member claiming a spot for the
+        // first time is not in assignedCrewIds yet, so count them below only after
+        // checking the current accepted total.
+        const { maxWorkers, acceptedCount } = getJobCapacityStats(job);
+        if (status === "accepted" && currentResp !== "accepted" && maxWorkers !== null && acceptedCount >= maxWorkers) {
+          showToast("All spots on this job are already filled.");
+          return;
         }
         const nextResponses = { ...(job.responses || {}), [uid]: status };
+        // Keep assignedCrewIds in sync with responses, so claiming a job actually
+        // adds you to it (and declining removes you). This is what the old code
+        // missed: it only updated responses, never assignedCrewIds.
+        let nextAssigned = [...(job.assignedCrewIds || [])];
+        if (status === "accepted") {
+          if (!nextAssigned.includes(uid)) nextAssigned.push(uid);
+        } else if (status === "declined") {
+          nextAssigned = nextAssigned.filter((id) => id !== uid);
+        }
         if (sandboxMode) {
           setSandboxData((prev) => ({
             ...prev,
-            jobs: prev.jobs.map((j) => (j.id === job.id ? { ...j, responses: nextResponses } : j))
+            jobs: prev.jobs.map((j) => (j.id === job.id ? { ...j, responses: nextResponses, assignedCrewIds: nextAssigned } : j))
           }));
           showToast(status === "accepted" ? "Marked: I can work it" : "Marked: I can't work it");
           return;
         }
-        await fb.updateDoc(fb.doc(fb.db, "jobs", job.id), { responses: nextResponses, updatedAt: Date.now() });
+        await fb.updateDoc(fb.doc(fb.db, "jobs", job.id), { responses: nextResponses, assignedCrewIds: nextAssigned, updatedAt: Date.now() });
         showToast(status === "accepted" ? "Marked: I can work it" : "Marked: I can't work it");
       };
-
       const handleOwnerUpdateRoster = async (job, nextCrewIds, nextResponses, nextMaxWorkers) => {
         const patch = {
           assignedCrewIds: nextCrewIds,
