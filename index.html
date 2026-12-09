@@ -702,7 +702,9 @@
         try {
           if (isSignUp) {
             const cred = await fb.createUserWithEmailAndPassword(fb.auth, email.trim(), password);
-            const resolvedRole = email.trim().toLowerCase() === OWNER_EMAIL ? "owner" : role;
+            // Owner role is only granted here if the email is Carey's OWNER_EMAIL.
+            // There is no Owner option on the sign-up form anymore — new accounts are crew only.
+            const resolvedRole = email.trim().toLowerCase() === OWNER_EMAIL ? "owner" : "crew";
             const profile = {
               uid: cred.user.uid,
               name: name.trim() || email.split("@")[0],
@@ -1375,34 +1377,9 @@
                 </div>
 
                 {isSignUp && (
-                  <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1.5">
-                      Account Role
-                    </label>
-                    <div className="grid grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setRole("crew")}
-                        className={`py-2 px-3 rounded-xl border text-xs font-semibold transition ${
-                          role === "crew"
-                            ? "bg-[#2c1810] text-[#faf6f0] border-[#2c1810]"
-                            : "bg-white text-[#5c3d2e] border-[#dccdb8]"
-                        }`}
-                      >
-                        Crew Member
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setRole("owner")}
-                        className={`py-2 px-3 rounded-xl border text-xs font-semibold transition ${
-                          role === "owner"
-                            ? "bg-[#2c1810] text-[#faf6f0] border-[#2c1810]"
-                            : "bg-white text-[#5c3d2e] border-[#dccdb8]"
-                        }`}
-                      >
-                        Owner (Carey)
-                      </button>
-                    </div>
+                  <div className="bg-[#f4ede2] rounded-xl px-3 py-2.5 border border-[#e5dac9] text-xs text-[#5c3d2e]">
+                    <span className="font-bold text-[#2c1810]">Crew Member account</span>
+                    <span> — new accounts are crew only. Owner access is for Carey only.</span>
                   </div>
                 )}
 
