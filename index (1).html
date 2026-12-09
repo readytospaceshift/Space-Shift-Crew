@@ -1,0 +1,3650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Space Shift Crew — Ready to Space Shift</title>
+  <meta name="theme-color" content="#2c1810" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              brown: '#2c1810',
+              brownLight: '#3e2318',
+              gold: '#c4883e',
+              goldHover: '#ad7430',
+              cream: '#faf6f0',
+              sand: '#f4ede2',
+              border: '#e5dac9'
+            }
+          },
+          fontFamily: {
+            display: ['Cinzel', 'serif'],
+            sans: ['Plus Jakarta Sans', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #2c1810;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .font-cinzel { font-family: 'Cinzel', serif; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f4ede2; }
+    ::-webkit-scrollbar-thumb { background: #c4883e; border-radius: 9999px; }
+  </style>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-[#2c1810] text-[#2c1810] antialiased selection:bg-[#c4883e] selection:text-white">
+  <div id="root"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      getDoc,
+      setDoc,
+      addDoc,
+      updateDoc,
+      deleteDoc,
+      query,
+      where,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyA05-RAZ98cKfTwSPIB3xXb_kavU5AjZ1Q",
+      authDomain: "space-shift-crew.firebaseapp.com",
+      projectId: "space-shift-crew",
+      storageBucket: "space-shift-crew.firebasestorage.app",
+      messagingSenderId: "890735691721",
+      appId: "1:890735691721:web:7e4be0cb15b7bc8d084a18",
+      measurementId: "G-X3Z8NW9M8G"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    window.__FB__ = {
+      auth: getAuth(app),
+      db: getFirestore(app),
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged,
+      collection,
+      doc,
+      getDoc,
+      setDoc,
+      addDoc,
+      updateDoc,
+      deleteDoc,
+      query,
+      where,
+      onSnapshot
+    };
+    window.dispatchEvent(new Event("fb-ready"));
+  </script>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useRef } = React;
+
+    /*
+    ============================================================================
+    FIRESTORE SECURITY RULES (Paste into Firebase Console -> Firestore -> Rules)
+    ============================================================================
+    rules_version = '2';
+    service cloud.firestore {
+      match /databases/{database}/documents {
+        function isSignedIn() {
+          return request.auth != null;
+        }
+        function userRole() {
+          return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+        }
+        function isOwner() {
+          return isSignedIn() && userRole() == 'owner';
+        }
+
+        match /users/{userId} {
+          allow read: if isSignedIn() && (request.auth.uid == userId || isOwner());
+          allow create: if isSignedIn() && request.auth.uid == userId;
+          allow update: if isSignedIn() && (request.auth.uid == userId || isOwner());
+          allow delete: if isOwner();
+        }
+
+        match /jobs/{jobId} {
+          allow read: if isOwner() || (isSignedIn() && request.auth.uid in resource.data.assignedCrewIds);
+          allow create, delete: if isOwner();
+          allow update: if isOwner() || (
+            isSignedIn() &&
+            request.auth.uid in resource.data.assignedCrewIds &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['responses', 'siteNotes', 'updatedAt'])
+          );
+        }
+
+        match /timeOff/{reqId} {
+          allow read: if isOwner() || (isSignedIn() && resource.data.crewId == request.auth.uid);
+          allow create: if isSignedIn() && request.resource.data.crewId == request.auth.uid;
+          allow update, delete: if isOwner();
+        }
+
+        match /timeLogs/{logId} {
+          allow read: if isOwner() || (isSignedIn() && resource.data.crewId == request.auth.uid);
+          allow create: if isSignedIn() && request.resource.data.crewId == request.auth.uid;
+          allow update: if isOwner() || (isSignedIn() && resource.data.crewId == request.auth.uid);
+          allow delete: if isOwner();
+        }
+
+        match /jobUpdates/{updateId} {
+          allow read: if isOwner() || (
+            isSignedIn() &&
+            request.auth.uid in get(/databases/$(database)/documents/jobs/$(resource.data.jobId)).data.assignedCrewIds
+          );
+          allow create: if isOwner() || (
+            isSignedIn() &&
+            request.auth.uid in get(/databases/$(database)/documents/jobs/$(request.resource.data.jobId)).data.assignedCrewIds &&
+            request.resource.data.authorId == request.auth.uid
+          );
+          allow update, delete: if isOwner() || (isSignedIn() && resource.data.authorId == request.auth.uid);
+        }
+      }
+    }
+    */
+
+    const Icon = ({ name, className = "w-4 h-4" }) => {
+      const ref = useRef(null);
+      useEffect(() => {
+        if (ref.current && window.lucide) {
+          const pascal = name.split('-').map(p => p.charAt(0).toUpperCase() + p.slice(1)).join('');
+          const iconDef = window.lucide.icons[pascal];
+          if (iconDef) {
+            const svg = window.lucide.createElement(iconDef);
+            svg.setAttribute('class', className);
+            ref.current.innerHTML = '';
+            ref.current.appendChild(svg);
+          }
+        }
+      }, [name, className]);
+      return <span ref={ref} className="inline-flex items-center justify-center shrink-0" />;
+    };
+
+    const SERVICE_CATEGORIES = [
+      "Home Organizing",
+      "Move Packing & Unpacking",
+      "Deep Cleaning",
+      "Carpentry & Custom Install",
+      "Interior Styling"
+    ];
+
+    const DAYS_OF_WEEK = [
+      { idx: 0, short: "Sun", label: "Sunday" },
+      { idx: 1, short: "Mon", label: "Monday" },
+      { idx: 2, short: "Tue", label: "Tuesday" },
+      { idx: 3, short: "Wed", label: "Wednesday" },
+      { idx: 4, short: "Thu", label: "Thursday" },
+      { idx: 5, short: "Fri", label: "Friday" },
+      { idx: 6, short: "Sat", label: "Saturday" }
+    ];
+
+    const OWNER_EMAIL = "readytospaceshift@gmail.com";
+
+    function todayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function addDaysISO(iso, days) {
+      const [y, m, d] = iso.split("-").map(Number);
+      const dt = new Date(y, m - 1, d + days);
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+    }
+
+    function enumerateDatesBetween(startIso, endIso) {
+      if (!startIso) return [];
+      const end = endIso && endIso >= startIso ? endIso : startIso;
+      const result = [];
+      let cur = startIso;
+      let guard = 0;
+      while (cur <= end && guard < 180) {
+        result.push(cur);
+        cur = addDaysISO(cur, 1);
+        guard++;
+      }
+      return result;
+    }
+
+    function getJobWorkingDates(job) {
+      const start = job.date;
+      const end = job.endDate && job.endDate >= start ? job.endDate : start;
+      if (Array.isArray(job.workingDates) && job.workingDates.length > 0) {
+        const valid = job.workingDates.filter(d => d >= start && d <= end).sort();
+        if (valid.length > 0) return valid;
+      }
+      return enumerateDatesBetween(start, end);
+    }
+
+    function getJobCategories(job) {
+      const list = Array.isArray(job.categories) && job.categories.length > 0
+        ? [...job.categories]
+        : (job.category ? [job.category] : []);
+      if (job.customCategory && job.customCategory.trim() && !list.includes(job.customCategory.trim())) {
+        list.push(job.customCategory.trim());
+      }
+      return list.length > 0 ? list : ["Home Organizing"];
+    }
+
+    function formatDisplayDate(iso) {
+      if (!iso) return "";
+      const [y, m, d] = iso.split("-").map(Number);
+      const dt = new Date(y, m - 1, d);
+      return dt.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+    }
+
+    function formatShortDate(iso) {
+      if (!iso) return "";
+      const [y, m, d] = iso.split("-").map(Number);
+      const dt = new Date(y, m - 1, d);
+      return dt.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    }
+
+    function formatDateWithWeekday(iso) {
+      if (!iso) return "";
+      const [y, m, d] = iso.split("-").map(Number);
+      const dt = new Date(y, m - 1, d);
+      return dt.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+    }
+
+    function formatJobDateRange(job) {
+      const start = job.date;
+      const end = job.endDate && job.endDate > start ? job.endDate : start;
+      const wDates = getJobWorkingDates(job);
+      if (start === end) return formatDisplayDate(start);
+      const span = `${formatShortDate(start)} – ${formatDisplayDate(end)}`;
+      return wDates.length < enumerateDatesBetween(start, end).length
+        ? `${span} (${wDates.length} work days)`
+        : span;
+    }
+
+    function formatTime12(hhmm) {
+      if (!hhmm) return "";
+      const [hStr, mStr] = hhmm.split(":");
+      let h = parseInt(hStr, 10);
+      const ampm = h >= 12 ? "PM" : "AM";
+      h = h % 12 || 12;
+      return `${h}:${mStr} ${ampm}`;
+    }
+
+    function formatTimeWindow(item) {
+      if (!item) return "All Day";
+      if (item.startTime && item.endTime) {
+        return `${formatTime12(item.startTime)} – ${formatTime12(item.endTime)}`;
+      }
+      if (item.timeOfDay && item.timeOfDay !== "All Day") {
+        return item.timeOfDay;
+      }
+      return "All Day";
+    }
+
+    function formatTimestamp(ms) {
+      if (!ms) return "";
+      return new Date(ms).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+    }
+
+    function formatDuration(startMs, endMs) {
+      const diff = Math.max(0, (endMs || Date.now()) - startMs);
+      const totalMins = Math.floor(diff / 60000);
+      const hrs = Math.floor(totalMins / 60);
+      const mins = totalMins % 60;
+      return `${hrs}h ${String(mins).padStart(2, "0")}m`;
+    }
+
+    function compressImageFile(file, maxWidth = 720, quality = 0.68) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxWidth / img.width);
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function createInitialSandboxState() {
+      const t0 = todayISO();
+      const t2 = addDaysISO(t0, 2);
+      const t3 = addDaysISO(t0, 3);
+      const t5 = addDaysISO(t0, 5);
+      const t8 = addDaysISO(t0, 8);
+      return {
+        users: [
+          { uid: "sandbox-owner", name: "Carey Whitmore", email: "readytospaceshift@gmail.com", role: "owner", phone: "(502) 555-0140", recurringOffDays: [] },
+          { uid: "sandbox-crew-maya", name: "Maya Lin", email: "maya@readytospaceshift.com", role: "crew", phone: "(502) 555-0188", recurringOffDays: [{ dayOfWeek: 0, startTime: "", endTime: "" }] },
+          { uid: "sandbox-crew-jordan", name: "Jordan Vance", email: "jordan@readytospaceshift.com", role: "crew", phone: "(502) 555-0192", recurringOffDays: [{ dayOfWeek: 3, startTime: "13:00", endTime: "17:00" }] },
+          { uid: "sandbox-crew-elena", name: "Elena Brooks", email: "elena@readytospaceshift.com", role: "crew", phone: "(502) 555-0164", recurringOffDays: [] }
+        ],
+        jobs: [
+          {
+            id: "job-101",
+            title: "Cherokee Triangle Pantry & Kitchen Shift",
+            categories: ["Home Organizing", "Deep Cleaning"],
+            customCategory: "",
+            date: t0,
+            endDate: t0,
+            workingDates: [t0],
+            startTime: "09:00",
+            endTime: "14:00",
+            address: "1422 Willow Ave, Louisville, KY 40204",
+            siteNotes: "Side porch lockbox code #4812. Park along Willow Ave in front of the brick wall. Client has two friendly golden retrievers.",
+            tasks: [
+              "Empty & categorize walk-in pantry zones",
+              "Install bamboo drawer dividers & label glass jars",
+              "Deep wipe shelving and haul 2 donation boxes to car"
+            ],
+            notes: "Bring label maker, extra medium clear bins, and step stool.",
+            assignedCrewIds: ["sandbox-crew-maya", "sandbox-crew-jordan"],
+            responses: { "sandbox-crew-maya": "accepted", "sandbox-crew-jordan": "pending" }
+          },
+          {
+            id: "job-102",
+            title: "St. Matthews Whole-Home Move Unpack",
+            categories: ["Move Packing & Unpacking", "Home Organizing", "Interior Styling"],
+            customCategory: "",
+            date: t2,
+            endDate: t8,
+            workingDates: [t2, t3, t5, t8],
+            startTime: "08:30",
+            endTime: "15:30",
+            address: "3810 Massie Ave, Louisville, KY 40207",
+            siteNotes: "Use side mudroom entrance; driveway fits 3 crew vehicles.",
+            tasks: [
+              "Unpack primary closet & install velvet hangers",
+              "Set up kitchen glassware & coffee station",
+              "Break down & bundle wardrobe boxes for haul-away"
+            ],
+            notes: "Client works from home upstairs—keep hallway noise light until 11 AM.",
+            assignedCrewIds: ["sandbox-crew-maya", "sandbox-crew-elena"],
+            responses: { "sandbox-crew-maya": "pending", "sandbox-crew-elena": "accepted" }
+          },
+          {
+            id: "job-103",
+            title: "Highlands Mudroom Carpentry & Entry Styling",
+            categories: ["Carpentry & Custom Install", "Interior Styling"],
+            customCategory: "Custom Bench Build",
+            date: t5,
+            endDate: t5,
+            workingDates: [t5],
+            startTime: "10:00",
+            endTime: "16:00",
+            address: "2115 Lauderdale Rd, Louisville, KY 40205",
+            siteNotes: "Client will meet crew at front door at 10:00 AM.",
+            tasks: [
+              "Anchor custom white-oak bench & brass coat hooks",
+              "Install upper cubby dividers & woven storage baskets",
+              "Final touch-up clean & client walkthrough"
+            ],
+            notes: "Stud finder, brad nailer, and wood filler packed in Carey's van.",
+            assignedCrewIds: ["sandbox-crew-maya", "sandbox-crew-jordan", "sandbox-crew-elena"],
+            responses: { "sandbox-crew-maya": "accepted", "sandbox-crew-jordan": "declined", "sandbox-crew-elena": "pending" }
+          }
+        ],
+        timeOff: [
+          {
+            id: "off-201",
+            crewId: "sandbox-crew-jordan",
+            crewName: "Jordan Vance",
+            startDate: t5,
+            endDate: t5,
+            startTime: "",
+            endTime: "",
+            reason: "Family dentist appointment in New Albany",
+            status: "approved",
+            createdAt: Date.now() - 86400000
+          },
+          {
+            id: "off-202",
+            crewId: "sandbox-crew-maya",
+            crewName: "Maya Lin",
+            startDate: addDaysISO(t0, 6),
+            endDate: addDaysISO(t0, 7),
+            startTime: "08:00",
+            endTime: "12:30",
+            reason: "Morning physical therapy sessions",
+            status: "pending",
+            createdAt: Date.now() - 3600000
+          }
+        ],
+        timeLogs: [
+          {
+            id: "log-301",
+            jobId: "job-101",
+            jobTitle: "Cherokee Triangle Pantry & Kitchen Shift",
+            crewId: "sandbox-crew-maya",
+            crewName: "Maya Lin",
+            date: t0,
+            clockInAt: Date.now() - 1000 * 60 * 145,
+            clockOutAt: Date.now() - 1000 * 60 * 15,
+            beforePhoto: "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="260"><rect width="400" height="260" fill="#e8dccb"/><text x="50%" y="48%" dominant-baseline="middle" text-anchor="middle" font-family="serif" font-size="22" fill="#2c1810">BEFORE SHIFT PHOTO</text><text x="50%" y="62%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#6b5144">Pantry shelves prior to sorting</text></svg>`),
+            afterPhoto: "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="260"><rect width="400" height="260" fill="#d9e4d7"/><text x="50%" y="48%" dominant-baseline="middle" text-anchor="middle" font-family="serif" font-size="22" fill="#2c1810">AFTER SHIFT PHOTO</text><text x="50%" y="62%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#3a5238">Labeled bins &amp; decanted jars complete</text></svg>`),
+            clockOutNote: "Finished dry goods & spice drawer; 1 shelf left for tomorrow."
+          }
+        ],
+        jobUpdates: [
+          {
+            id: "upd-401",
+            jobId: "job-101",
+            authorId: "sandbox-crew-maya",
+            authorName: "Maya",
+            authorRole: "crew",
+            type: "progress",
+            text: "Top three pantry shelves are completely sorted, wiped down, and decanted into glass canisters. Still need to label the bottom baking bin and load the Goodwill boxes.",
+            photo: "",
+            createdAt: Date.now() - 1000 * 60 * 50
+          },
+          {
+            id: "upd-402",
+            jobId: "job-101",
+            authorId: "sandbox-owner",
+            authorName: "Carey",
+            authorRole: "owner",
+            type: "other",
+            text: "Client confirmed extra clear turntables are in the hall closet if you need two more for the corner shelf.",
+            photo: "",
+            createdAt: Date.now() - 1000 * 60 * 25
+          }
+        ]
+      };
+    }
+
+    function DiamondDivider() {
+      return (
+        <div className="flex items-center justify-center gap-2 my-3">
+          <span className="h-[1px] w-10 bg-[#c4883e]/40" />
+          <span className="text-[#c4883e] text-[10px] tracking-[0.25em]">♦ ◆ ♦</span>
+          <span className="h-[1px] w-10 bg-[#c4883e]/40" />
+        </div>
+      );
+    }
+
+    function ServiceBadges({ job, compact = false }) {
+      const cats = getJobCategories(job);
+      return (
+        <div className="flex flex-wrap gap-1.5">
+          {cats.map((c, idx) => (
+            <span
+              key={`${c}-${idx}`}
+              className={`inline-flex items-center font-bold uppercase tracking-wider rounded-full border ${
+                compact
+                  ? "text-[9px] px-2 py-0.5 bg-[#f4ede2] text-[#8f5f24] border-[#e5dac9]"
+                  : "text-[10px] px-2.5 py-0.5 bg-[#faf6f0] text-[#8f5f24] border-[#c4883e]/40"
+              }`}
+            >
+              {c}
+            </span>
+          ))}
+        </div>
+      );
+    }
+
+    function App() {
+      const [fb, setFb] = useState(() => window.__FB__ || null);
+      const [sandboxMode, setSandboxMode] = useState(null);
+      const [sandboxData, setSandboxData] = useState(() => createInitialSandboxState());
+
+      const [authUser, setAuthUser] = useState(null);
+      const [userProfile, setUserProfile] = useState(null);
+      const [authLoading, setAuthLoading] = useState(true);
+      const [authError, setAuthError] = useState("");
+      const [toastMsg, setToastMsg] = useState("");
+
+      const [jobs, setJobs] = useState([]);
+      const [timeOffList, setTimeOffList] = useState([]);
+      const [crewRoster, setCrewRoster] = useState([]);
+      const [timeLogs, setTimeLogs] = useState([]);
+      const [jobUpdates, setJobUpdates] = useState([]);
+
+      const [activeTab, setActiveTab] = useState("jobs");
+      const [lightboxPhoto, setLightboxPhoto] = useState(null);
+
+      useEffect(() => {
+        if (window.__FB__) {
+          setFb(window.__FB__);
+        } else {
+          const handler = () => setFb(window.__FB__);
+          window.addEventListener("fb-ready", handler);
+          return () => window.removeEventListener("fb-ready", handler);
+        }
+      }, []);
+
+      const showToast = (msg) => {
+        setToastMsg(msg);
+        setTimeout(() => setToastMsg(""), 3500);
+      };
+
+      useEffect(() => {
+        if (!fb || sandboxMode) {
+          if (!fb) setAuthLoading(false);
+          return;
+        }
+        const unsub = fb.onAuthStateChanged(fb.auth, async (u) => {
+          setAuthUser(u);
+          if (!u) {
+            setUserProfile(null);
+            setAuthLoading(false);
+            return;
+          }
+          try {
+            const snap = await fb.getDoc(fb.doc(fb.db, "users", u.uid));
+            if (snap.exists()) {
+              setUserProfile({ uid: u.uid, ...snap.data() });
+            } else {
+              const isOwnerEmail = (u.email || "").toLowerCase() === OWNER_EMAIL;
+              const fallback = {
+                uid: u.uid,
+                name: u.displayName || (isOwnerEmail ? "Carey Whitmore" : (u.email ? u.email.split("@")[0] : "Crew Member")),
+                email: u.email || "",
+                phone: "",
+                role: isOwnerEmail ? "owner" : "crew",
+                recurringOffDays: [],
+                createdAt: Date.now()
+              };
+              await fb.setDoc(fb.doc(fb.db, "users", u.uid), fallback);
+              setUserProfile(fallback);
+            }
+          } catch (err) {
+            console.error(err);
+            setAuthError("Could not load profile. Check your Firestore Rules in Firebase Console.");
+          } finally {
+            setAuthLoading(false);
+          }
+        });
+        return () => unsub();
+      }, [fb, sandboxMode]);
+
+      useEffect(() => {
+        if (sandboxMode) {
+          const currentUid = sandboxMode === "owner" ? "sandbox-owner" : "sandbox-crew-maya";
+          const me = sandboxData.users.find((u) => u.uid === currentUid) || sandboxData.users[0];
+          setUserProfile(me);
+          if (sandboxMode === "owner") {
+            setJobs(sandboxData.jobs);
+            setTimeOffList(sandboxData.timeOff);
+            setCrewRoster(sandboxData.users.filter((u) => u.role === "crew"));
+            setTimeLogs(sandboxData.timeLogs);
+            setJobUpdates(sandboxData.jobUpdates);
+          } else {
+            const myAssignedJobs = sandboxData.jobs.filter((j) => (j.assignedCrewIds || []).includes(currentUid));
+            const myJobIds = new Set(myAssignedJobs.map((j) => j.id));
+            setJobs(myAssignedJobs);
+            setTimeOffList(sandboxData.timeOff.filter((r) => r.crewId === currentUid));
+            setCrewRoster([]);
+            setTimeLogs(sandboxData.timeLogs.filter((l) => l.crewId === currentUid));
+            setJobUpdates(sandboxData.jobUpdates.filter((u) => myJobIds.has(u.jobId)));
+          }
+          setAuthLoading(false);
+          return;
+        }
+
+        if (!fb || !authUser || !userProfile) return;
+        const isOwner = userProfile.role === "owner";
+
+        const jobsQuery = isOwner
+          ? fb.collection(fb.db, "jobs")
+          : fb.query(fb.collection(fb.db, "jobs"), fb.where("assignedCrewIds", "array-contains", authUser.uid));
+
+        const unsubJobs = fb.onSnapshot(
+          jobsQuery,
+          (snap) => {
+            const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+            list.sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+            setJobs(list);
+          },
+          (err) => console.error("Jobs listener:", err)
+        );
+
+        const timeOffQuery = isOwner
+          ? fb.collection(fb.db, "timeOff")
+          : fb.query(fb.collection(fb.db, "timeOff"), fb.where("crewId", "==", authUser.uid));
+
+        const unsubTimeOff = fb.onSnapshot(
+          timeOffQuery,
+          (snap) => {
+            const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+            list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            setTimeOffList(list);
+          },
+          (err) => console.error("TimeOff listener:", err)
+        );
+
+        const logsQuery = isOwner
+          ? fb.collection(fb.db, "timeLogs")
+          : fb.query(fb.collection(fb.db, "timeLogs"), fb.where("crewId", "==", authUser.uid));
+
+        const unsubLogs = fb.onSnapshot(
+          logsQuery,
+          (snap) => {
+            const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+            list.sort((a, b) => (b.clockInAt || 0) - (a.clockInAt || 0));
+            setTimeLogs(list);
+          },
+          (err) => console.error("TimeLogs listener:", err)
+        );
+
+        let unsubRoster = () => {};
+        if (isOwner) {
+          unsubRoster = fb.onSnapshot(
+            fb.query(fb.collection(fb.db, "users"), fb.where("role", "==", "crew")),
+            (snap) => {
+              const list = snap.docs.map((d) => ({ uid: d.id, ...d.data() }));
+              list.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+              setCrewRoster(list);
+            },
+            (err) => console.error("Roster listener:", err)
+          );
+        } else {
+          setCrewRoster([]);
+        }
+
+        return () => {
+          unsubJobs();
+          unsubTimeOff();
+          unsubLogs();
+          unsubRoster();
+        };
+      }, [fb, authUser, userProfile?.role, sandboxMode, sandboxData]);
+
+      useEffect(() => {
+        if (sandboxMode || !fb || !authUser || !userProfile) return;
+        const isOwner = userProfile.role === "owner";
+
+        if (isOwner) {
+          const unsub = fb.onSnapshot(
+            fb.collection(fb.db, "jobUpdates"),
+            (snap) => {
+              const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+              list.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+              setJobUpdates(list);
+            },
+            (err) => console.error("JobUpdates listener:", err)
+          );
+          return () => unsub();
+        }
+
+        const assignedIds = jobs.map((j) => j.id).slice(0, 10);
+        if (assignedIds.length === 0) {
+          setJobUpdates([]);
+          return;
+        }
+        const unsub = fb.onSnapshot(
+          fb.query(fb.collection(fb.db, "jobUpdates"), fb.where("jobId", "in", assignedIds)),
+          (snap) => {
+            const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+            list.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+            setJobUpdates(list);
+          },
+          (err) => console.error("Crew JobUpdates listener:", err)
+        );
+        return () => unsub();
+      }, [fb, authUser, userProfile?.role, jobs, sandboxMode]);
+
+      const handleEmailAuth = async ({ isSignUp, email, password, name, phone, role }) => {
+        setAuthError("");
+        if (!fb) {
+          setAuthError("Firebase is still initializing—please try again in a second.");
+          return;
+        }
+        try {
+          if (isSignUp) {
+            const cred = await fb.createUserWithEmailAndPassword(fb.auth, email.trim(), password);
+            const resolvedRole = email.trim().toLowerCase() === OWNER_EMAIL ? "owner" : role;
+            const profile = {
+              uid: cred.user.uid,
+              name: name.trim() || email.split("@")[0],
+              email: email.trim().toLowerCase(),
+              phone: phone.trim(),
+              role: resolvedRole,
+              recurringOffDays: [],
+              createdAt: Date.now()
+            };
+            await fb.setDoc(fb.doc(fb.db, "users", cred.user.uid), profile);
+            setUserProfile(profile);
+            setActiveTab("jobs");
+            showToast(`Welcome to Space Shift Crew, ${profile.name}!`);
+          } else {
+            await fb.signInWithEmailAndPassword(fb.auth, email.trim(), password);
+            setActiveTab("jobs");
+          }
+        } catch (err) {
+          setAuthError(err.message.replace("Firebase: ", ""));
+        }
+      };
+
+      const startSandbox = (role) => {
+        setAuthError("");
+        setSandboxMode(role);
+        setActiveTab("jobs");
+        showToast(role === "owner" ? "Previewing Owner Workspace" : "Previewing Crew Workspace");
+      };
+
+      const handleSignOut = async () => {
+        if (sandboxMode) {
+          setSandboxMode(null);
+          setUserProfile(null);
+          return;
+        }
+        if (fb) await fb.signOut(fb.auth);
+        setUserProfile(null);
+      };
+
+      const handleSaveJob = async (jobPayload, existingId) => {
+        if (sandboxMode) {
+          setSandboxData((prev) => {
+            if (existingId) {
+              return {
+                ...prev,
+                jobs: prev.jobs.map((j) => (j.id === existingId ? { ...j, ...jobPayload } : j))
+              };
+            }
+            return {
+              ...prev,
+              jobs: [...prev.jobs, { id: `job-${Date.now()}`, ...jobPayload }]
+            };
+          });
+          showToast(existingId ? "Job updated" : "New job scheduled");
+          return;
+        }
+        if (existingId) {
+          await fb.updateDoc(fb.doc(fb.db, "jobs", existingId), { ...jobPayload, updatedAt: Date.now() });
+          showToast("Job updated");
+        } else {
+          await fb.addDoc(fb.collection(fb.db, "jobs"), { ...jobPayload, createdAt: Date.now(), updatedAt: Date.now() });
+          showToast("New job scheduled");
+        }
+      };
+
+      const handleDeleteJob = async (jobId) => {
+        if (sandboxMode) {
+          setSandboxData((prev) => ({ ...prev, jobs: prev.jobs.filter((j) => j.id !== jobId) }));
+          showToast("Job removed");
+          return;
+        }
+        await fb.deleteDoc(fb.doc(fb.db, "jobs", jobId));
+        showToast("Job removed");
+      };
+
+      const handleUpdateSiteNotes = async (jobId, siteNotes) => {
+        if (sandboxMode) {
+          setSandboxData((prev) => ({
+            ...prev,
+            jobs: prev.jobs.map((j) => (j.id === jobId ? { ...j, siteNotes } : j))
+          }));
+          showToast("Site notes saved");
+          return;
+        }
+        await fb.updateDoc(fb.doc(fb.db, "jobs", jobId), { siteNotes, updatedAt: Date.now() });
+        showToast("Site notes saved");
+      };
+
+      const handleCrewJobResponse = async (job, status) => {
+        const uid = userProfile.uid;
+        const nextResponses = { ...(job.responses || {}), [uid]: status };
+        if (sandboxMode) {
+          setSandboxData((prev) => ({
+            ...prev,
+            jobs: prev.jobs.map((j) => (j.id === job.id ? { ...j, responses: nextResponses } : j))
+          }));
+          showToast(status === "accepted" ? "Marked: I can work it" : "Marked: I can't work it");
+          return;
+        }
+        await fb.updateDoc(fb.doc(fb.db, "jobs", job.id), { responses: nextResponses, updatedAt: Date.now() });
+        showToast(status === "accepted" ? "Marked: I can work it" : "Marked: I can't work it");
+      };
+
+      const handleClockIn = async ({ jobId, jobTitle, beforePhoto }) => {
+        const logPayload = {
+          jobId,
+          jobTitle,
+          crewId: userProfile.uid,
+          crewName: userProfile.name,
+          date: todayISO(),
+          clockInAt: Date.now(),
+          clockOutAt: null,
+          beforePhoto,
+          afterPhoto: "",
+          clockOutNote: ""
+        };
+        if (sandboxMode) {
+          setSandboxData((prev) => ({
+            ...prev,
+            timeLogs: [{ id: `log-${Date.now()}`, ...logPayload }, ...prev.timeLogs]
+          }));
+          showToast("Clocked in with before photo!");
+          return;
+        }
+        await fb.addDoc(fb.collection(fb.db, "timeLogs"), logPayload);
+        showToast("Clocked in with before photo!");
+      };
+
+      const handleClockOut = async ({ logId, afterPhoto, clockOutNote }) => {
+        const patch = {
+          clockOutAt: Date.now(),
+          afterPhoto,
+          clockOutNote: clockOutNote.trim()
+        };
+        if (sandboxMode) {
+          setSandboxData((prev) => ({
+            ...prev,
+            timeLogs: prev.timeLogs.map((l) => (l.id === logId ? { ...l, ...patch } : l))
+          }));
+          showToast("Clocked out — shift logged!");
+          return;
+        }
+        await fb.updateDoc(fb.doc(fb.db, "timeLogs", logId), patch);
+        showToast("Clocked out — shift logged!");
+      };
+
+      const handlePostJobUpdate = async ({ jobId, type, text, photo }) => {
+        const firstName = (userProfile.name || "Crew").trim().split(/\s+/)[0];
+        const updatePayload = {
+          jobId,
+          authorId: userProfile.uid,
+          authorName: firstName,
+          authorRole: userProfile.role,
+          type,
+          text: text.trim(),
+          photo: photo || "",
+          createdAt: Date.now()
+        };
+        if (sandboxMode) {
+          setSandboxData((prev) => ({
+            ...prev,
+            jobUpdates: [...prev.jobUpdates, { id: `upd-${Date.now()}`, ...updatePayload }]
+          }));
+          showToast("Update posted to job board");
+          return;
+        }
+        await fb.addDoc(fb.collection(fb.db, "jobUpdates"), updatePayload);
+        showToast("Update posted to job board");
+      };
+
+      const handleRequestTimeOff = async (reqPayload) => {
+        const fullReq = {
+          ...reqPayload,
+          crewId: userProfile.uid,
+          crewName: userProfile.name,
+          status: "pending",
+          createdAt: Date.now()
+        };
+        if (sandboxMode) {
+          setSandboxData((prev) => ({
+            ...prev,
+            timeOff: [{ id: `off-${Date.now()}`, ...fullReq }, ...prev.timeOff]
+          }));
+          showToast("Time-off request submitted");
+          return;
+        }
+        await fb.addDoc(fb.collection(fb.db, "timeOff"), fullReq);
+        showToast("Time-off request submitted");
+      };
+
+      const handleSaveRecurringOff = async (recurringOffDays) => {
+        if (sandboxMode) {
+          setSandboxData((prev) => ({
+            ...prev,
+            users: prev.users.map((u) => (u.uid === userProfile.uid ? { ...u, recurringOffDays } : u))
+          }));
+          setUserProfile((prev) => ({ ...prev, recurringOffDays }));
+          showToast("Recurring off days saved");
+          return;
+        }
+        await fb.updateDoc(fb.doc(fb.db, "users", userProfile.uid), { recurringOffDays });
+        setUserProfile((prev) => ({ ...prev, recurringOffDays }));
+        showToast("Recurring off days saved");
+      };
+
+      const handleTimeOffDecision = async (reqId, status) => {
+        if (sandboxMode) {
+          setSandboxData((prev) => ({
+            ...prev,
+            timeOff: prev.timeOff.map((r) => (r.id === reqId ? { ...r, status } : r))
+          }));
+          showToast(status === "approved" ? "Time off approved" : "Time off denied");
+          return;
+        }
+        await fb.updateDoc(fb.doc(fb.db, "timeOff", reqId), { status, reviewedAt: Date.now() });
+        showToast(status === "approved" ? "Time off approved" : "Time off denied");
+      };
+
+      if (authLoading) {
+        return (
+          <div className="min-h-screen bg-[#2c1810] flex flex-col items-center justify-center p-6 text-[#faf6f0]">
+            <div className="w-12 h-12 rounded-full border-2 border-[#c4883e] border-t-transparent animate-spin mb-4" />
+            <p className="font-cinzel tracking-[0.2em] text-sm uppercase text-[#c4883e]">Space Shift Crew</p>
+          </div>
+        );
+      }
+
+      if (!userProfile) {
+        return (
+          <AuthScreen
+            onEmailAuth={handleEmailAuth}
+            onStartSandbox={startSandbox}
+            authError={authError}
+            clearError={() => setAuthError("")}
+          />
+        );
+      }
+
+      const isOwner = userProfile.role === "owner";
+      const pendingRequestsCount = timeOffList.filter((r) => r.status === "pending").length;
+      const activeShift = !isOwner ? timeLogs.find((l) => !l.clockOutAt) : null;
+
+      return (
+        <div className="min-h-screen bg-[#faf6f0] text-[#2c1810] flex flex-col max-w-2xl mx-auto shadow-2xl border-x border-[#e5dac9]">
+          <header className="sticky top-0 z-30 bg-[#2c1810] text-[#faf6f0] px-4 py-3.5 border-b border-[#c4883e]/30 shadow-md">
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="text-[#c4883e] text-xs">♦</span>
+                  <h1 className="font-cinzel text-base sm:text-lg font-semibold tracking-[0.14em] uppercase truncate">
+                    Space Shift Crew
+                  </h1>
+                </div>
+                <div className="flex items-center gap-2 mt-0.5">
+                  <span className="text-[10px] uppercase tracking-[0.18em] px-2 py-0.5 rounded-full bg-[#c4883e]/20 text-[#e8b878] border border-[#c4883e]/40 font-semibold">
+                    {isOwner ? "Owner Portal" : "Crew Member"}
+                  </span>
+                  <span className="text-xs text-[#e5dac9]/80 truncate">{userProfile.name}</span>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                {sandboxMode && (
+                  <button
+                    onClick={() => startSandbox(isOwner ? "crew" : "owner")}
+                    className="text-[11px] font-medium px-2.5 py-1.5 rounded-lg bg-[#c4883e]/20 text-[#f3c78b] border border-[#c4883e]/40 hover:bg-[#c4883e]/30 transition"
+                  >
+                    Switch to {isOwner ? "Crew" : "Owner"}
+                  </button>
+                )}
+                <button
+                  onClick={handleSignOut}
+                  title="Sign Out"
+                  className="p-2 rounded-lg text-[#e5dac9] hover:text-white hover:bg-[#3e2318] transition"
+                >
+                  <Icon name="log-out" className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </header>
+
+          {toastMsg && (
+            <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-[#2c1810] text-[#faf6f0] border border-[#c4883e] px-4 py-2 rounded-full shadow-xl text-xs font-medium flex items-center gap-2">
+              <span className="text-[#c4883e]">◆</span>
+              <span>{toastMsg}</span>
+            </div>
+          )}
+
+          {sandboxMode && (
+            <div className="bg-[#f4ede2] border-b border-[#e5dac9] px-4 py-2 text-[11px] text-[#5c3d2e] flex items-center justify-between gap-2">
+              <span>
+                <strong>Preview Mode:</strong> Sample Louisville data. Use the top button to switch Owner/Crew views.
+              </span>
+              <button onClick={handleSignOut} className="underline font-semibold text-[#9a6321] shrink-0">
+                Exit Preview
+              </button>
+            </div>
+          )}
+
+          {activeShift && activeTab !== "clock" && (
+            <button
+              onClick={() => setActiveTab("clock")}
+              className="bg-[#2c1810] text-[#faf6f0] border-b border-[#c4883e]/50 px-4 py-2 text-xs flex items-center justify-between gap-2 hover:bg-[#3e2318] transition"
+            >
+              <span className="flex items-center gap-2 font-medium">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                Clocked in at <strong>{activeShift.jobTitle}</strong> ({formatDuration(activeShift.clockInAt)})
+              </span>
+              <span className="text-[#e8b878] font-bold uppercase tracking-wider text-[10px]">Clock Out →</span>
+            </button>
+          )}
+
+          <main className="flex-1 p-4 pb-24">
+            {isOwner ? (
+              <>
+                {activeTab === "jobs" && (
+                  <OwnerJobsView
+                    jobs={jobs}
+                    crewRoster={crewRoster}
+                    timeOffList={timeOffList}
+                    onSaveJob={handleSaveJob}
+                    onDeleteJob={handleDeleteJob}
+                  />
+                )}
+                {activeTab === "board" && (
+                  <JobBoardView
+                    jobs={jobs}
+                    jobUpdates={jobUpdates}
+                    isOwner={true}
+                    onPostUpdate={handlePostJobUpdate}
+                    onUpdateSiteNotes={handleUpdateSiteNotes}
+                    onOpenPhoto={setLightboxPhoto}
+                  />
+                )}
+                {activeTab === "clock" && (
+                  <OwnerTimeLogsView
+                    timeLogs={timeLogs}
+                    jobs={jobs}
+                    crewRoster={crewRoster}
+                    onOpenPhoto={setLightboxPhoto}
+                  />
+                )}
+                {activeTab === "timeoff" && (
+                  <OwnerTimeOffView
+                    timeOffList={timeOffList}
+                    crewRoster={crewRoster}
+                    onDecision={handleTimeOffDecision}
+                  />
+                )}
+                {activeTab === "calendar" && (
+                  <OwnerCalendarView
+                    jobs={jobs}
+                    timeOffList={timeOffList}
+                    crewRoster={crewRoster}
+                  />
+                )}
+                {activeTab === "crew" && (
+                  <OwnerCrewRosterView crewRoster={crewRoster} jobs={jobs} />
+                )}
+              </>
+            ) : (
+              <>
+                {activeTab === "jobs" && (
+                  <CrewJobsView
+                    jobs={jobs}
+                    currentUid={userProfile.uid}
+                    onRespond={handleCrewJobResponse}
+                    onOpenClockIn={() => setActiveTab("clock")}
+                    onOpenBoard={() => setActiveTab("board")}
+                  />
+                )}
+                {activeTab === "board" && (
+                  <JobBoardView
+                    jobs={jobs}
+                    jobUpdates={jobUpdates}
+                    isOwner={false}
+                    onPostUpdate={handlePostJobUpdate}
+                    onUpdateSiteNotes={handleUpdateSiteNotes}
+                    onOpenPhoto={setLightboxPhoto}
+                  />
+                )}
+                {activeTab === "clock" && (
+                  <CrewTimeClockView
+                    jobs={jobs}
+                    timeLogs={timeLogs}
+                    onClockIn={handleClockIn}
+                    onClockOut={handleClockOut}
+                    onOpenPhoto={setLightboxPhoto}
+                  />
+                )}
+                {activeTab === "timeoff" && (
+                  <CrewTimeOffView
+                    timeOffList={timeOffList}
+                    recurringOffDays={userProfile.recurringOffDays || []}
+                    onSubmitRequest={handleRequestTimeOff}
+                    onSaveRecurring={handleSaveRecurringOff}
+                  />
+                )}
+              </>
+            )}
+          </main>
+
+          <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-2xl z-30 bg-[#2c1810] text-[#e5dac9] border-t border-[#c4883e]/30 px-1 py-1.5 shadow-2xl">
+            {isOwner ? (
+              <div className="grid grid-cols-6 gap-0.5">
+                <NavBtn active={activeTab === "jobs"} onClick={() => setActiveTab("jobs")} icon="briefcase" label="Jobs" />
+                <NavBtn active={activeTab === "board"} onClick={() => setActiveTab("board")} icon="message-square" label="Job Board" />
+                <NavBtn active={activeTab === "clock"} onClick={() => setActiveTab("clock")} icon="camera" label="Hours" />
+                <NavBtn active={activeTab === "timeoff"} onClick={() => setActiveTab("timeoff")} icon="calendar-off" label="Time Off" badge={pendingRequestsCount} />
+                <NavBtn active={activeTab === "calendar"} onClick={() => setActiveTab("calendar")} icon="calendar-days" label="Calendar" />
+                <NavBtn active={activeTab === "crew"} onClick={() => setActiveTab("crew")} icon="users" label="Crew" />
+              </div>
+            ) : (
+              <div className="grid grid-cols-4 gap-1">
+                <NavBtn active={activeTab === "jobs"} onClick={() => setActiveTab("jobs")} icon="briefcase" label="My Jobs" />
+                <NavBtn active={activeTab === "board"} onClick={() => setActiveTab("board")} icon="message-square" label="Job Board" />
+                <NavBtn active={activeTab === "clock"} onClick={() => setActiveTab("clock")} icon="camera" label="Time Clock" badge={activeShift ? 1 : 0} />
+                <NavBtn active={activeTab === "timeoff"} onClick={() => setActiveTab("timeoff")} icon="calendar-off" label="Time Off" />
+              </div>
+            )}
+          </nav>
+
+          {lightboxPhoto && (
+            <div
+              onClick={() => setLightboxPhoto(null)}
+              className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex flex-col items-center justify-center p-4"
+            >
+              <div className="max-w-lg w-full bg-[#2c1810] border border-[#c4883e] rounded-2xl overflow-hidden shadow-2xl" onClick={(e) => e.stopPropagation()}>
+                <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#c4883e]/30 text-[#faf6f0]">
+                  <span className="font-cinzel text-xs uppercase tracking-wider text-[#e8b878]">{lightboxPhoto.label}</span>
+                  <button onClick={() => setLightboxPhoto(null)} className="p-1 text-[#e5dac9] hover:text-white">
+                    <Icon name="x" className="w-4 h-4" />
+                  </button>
+                </div>
+                <img src={lightboxPhoto.src} alt={lightboxPhoto.label} className="w-full max-h-[75vh] object-contain bg-black" />
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function NavBtn({ active, onClick, icon, label, badge = 0 }) {
+      return (
+        <button
+          onClick={onClick}
+          className={`relative flex flex-col items-center justify-center py-1.5 px-1 rounded-xl transition ${
+            active ? "bg-[#c4883e]/20 text-[#f3c78b]" : "text-[#e5dac9]/75 hover:text-white"
+          }`}
+        >
+          <Icon name={icon} className="w-4 h-4 mb-0.5" />
+          <span className="text-[10px] font-medium tracking-wide truncate max-w-full">{label}</span>
+          {badge > 0 && (
+            <span className="absolute top-1 right-2.5 min-w-[15px] h-[15px] px-1 rounded-full bg-[#c4883e] text-[#2c1810] text-[9px] font-bold flex items-center justify-center">
+              {badge}
+            </span>
+          )}
+        </button>
+      );
+    }
+
+    function AuthScreen({ onEmailAuth, onStartSandbox, authError, clearError }) {
+      const [isSignUp, setIsSignUp] = useState(false);
+      const [email, setEmail] = useState("");
+      const [password, setPassword] = useState("");
+      const [name, setName] = useState("");
+      const [phone, setPhone] = useState("");
+      const [role, setRole] = useState("crew");
+      const [submitting, setSubmitting] = useState(false);
+
+      const handleSubmit = async (e) => {
+        e.preventDefault();
+        setSubmitting(true);
+        await onEmailAuth({ isSignUp, email, password, name, phone, role });
+        setSubmitting(false);
+      };
+
+      return (
+        <div className="min-h-screen bg-[#2c1810] text-[#faf6f0] flex flex-col justify-between p-5 sm:p-8">
+          <div className="max-w-md w-full mx-auto my-auto">
+            <div className="text-center mb-7">
+              <p className="text-[11px] uppercase tracking-[0.28em] text-[#c4883e] font-semibold mb-1.5">
+                Ready to Space Shift
+              </p>
+              <h1 className="font-cinzel text-3xl sm:text-4xl font-semibold tracking-[0.14em] uppercase text-[#faf6f0]">
+                Space Shift Crew
+              </h1>
+              <p className="text-xs text-[#e5dac9]/80 mt-2 italic">
+                “There’s always room to shift” • Louisville, KY
+              </p>
+              <DiamondDivider />
+            </div>
+
+            <div className="bg-[#faf6f0] text-[#2c1810] rounded-2xl p-6 shadow-2xl border border-[#c4883e]/40">
+              <div className="grid grid-cols-2 bg-[#f4ede2] p-1 rounded-xl mb-5 border border-[#e5dac9]">
+                <button
+                  type="button"
+                  onClick={() => { setIsSignUp(false); clearError(); }}
+                  className={`py-2 text-xs font-semibold uppercase tracking-wider rounded-lg transition ${
+                    !isSignUp ? "bg-[#2c1810] text-[#faf6f0] shadow" : "text-[#6b5144]"
+                  }`}
+                >
+                  Sign In
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setIsSignUp(true); clearError(); }}
+                  className={`py-2 text-xs font-semibold uppercase tracking-wider rounded-lg transition ${
+                    isSignUp ? "bg-[#2c1810] text-[#faf6f0] shadow" : "text-[#6b5144]"
+                  }`}
+                >
+                  Create Account
+                </button>
+              </div>
+
+              {authError && (
+                <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs flex items-start gap-2">
+                  <Icon name="alert-circle" className="w-4 h-4 shrink-0 mt-0.5 text-red-600" />
+                  <span>{authError}</span>
+                </div>
+              )}
+
+              <form onSubmit={handleSubmit} className="space-y-3.5">
+                {isSignUp && (
+                  <>
+                    <div>
+                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1">
+                        Full Name *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        placeholder="e.g., Carey Whitmore"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#dccdb8] text-sm focus:outline-none focus:border-[#c4883e]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1">
+                        Mobile Phone (Private — Owner Only)
+                      </label>
+                      <input
+                        type="tel"
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        placeholder="(502) 555-0199"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#dccdb8] text-sm focus:outline-none focus:border-[#c4883e]"
+                      />
+                    </div>
+                  </>
+                )}
+
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1">
+                    Email Address *
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (e.target.value.trim().toLowerCase() === OWNER_EMAIL) setRole("owner");
+                    }}
+                    placeholder="you@readytospaceshift.com"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#dccdb8] text-sm focus:outline-none focus:border-[#c4883e]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1">
+                    Password *
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="At least 6 characters"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#dccdb8] text-sm focus:outline-none focus:border-[#c4883e]"
+                  />
+                </div>
+
+                {isSignUp && (
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1.5">
+                      Account Role
+                    </label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setRole("crew")}
+                        className={`py-2 px-3 rounded-xl border text-xs font-semibold transition ${
+                          role === "crew"
+                            ? "bg-[#2c1810] text-[#faf6f0] border-[#2c1810]"
+                            : "bg-white text-[#5c3d2e] border-[#dccdb8]"
+                        }`}
+                      >
+                        Crew Member
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setRole("owner")}
+                        className={`py-2 px-3 rounded-xl border text-xs font-semibold transition ${
+                          role === "owner"
+                            ? "bg-[#2c1810] text-[#faf6f0] border-[#2c1810]"
+                            : "bg-white text-[#5c3d2e] border-[#dccdb8]"
+                        }`}
+                      >
+                        Owner (Carey)
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="w-full py-3 rounded-xl bg-[#c4883e] hover:bg-[#ad7430] text-white font-semibold text-xs uppercase tracking-[0.16em] shadow-md transition disabled:opacity-50"
+                >
+                  {submitting ? "Please wait..." : isSignUp ? "♦ Join Space Shift Crew ♦" : "♦ Enter Workspace ♦"}
+                </button>
+              </form>
+            </div>
+
+            <div className="mt-6 bg-[#3e2318]/80 border border-[#c4883e]/30 rounded-2xl p-4 text-center">
+              <p className="text-[11px] uppercase tracking-[0.16em] text-[#e8b878] font-semibold mb-1.5">
+                ♦ Quick Preview Mode ♦
+              </p>
+              <p className="text-xs text-[#e5dac9]/80 mb-3">
+                Test the Owner or Crew experience right away with sample Louisville jobs:
+              </p>
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => onStartSandbox("owner")}
+                  className="py-2.5 px-3 rounded-xl bg-[#c4883e] hover:bg-[#ad7430] text-[#2c1810] font-bold text-xs flex items-center justify-center gap-1.5 transition"
+                >
+                  <Icon name="shield-check" className="w-4 h-4" />
+                  <span>Preview as Owner</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onStartSandbox("crew")}
+                  className="py-2.5 px-3 rounded-xl bg-[#2c1810] hover:bg-black/40 text-[#faf6f0] border border-[#c4883e]/50 font-semibold text-xs flex items-center justify-center gap-1.5 transition"
+                >
+                  <Icon name="users" className="w-4 h-4" />
+                  <span>Preview as Crew</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <footer className="text-center text-[11px] text-[#e5dac9]/60 mt-6">
+            Ready to Space Shift • Interior Design, Organizing, Cleaning & Carpentry
+          </footer>
+        </div>
+      );
+    }
+
+    function CrewJobsView({ jobs, currentUid, onRespond, onOpenClockIn, onOpenBoard }) {
+      const [filter, setFilter] = useState("upcoming");
+      const today = todayISO();
+
+      const filteredJobs = useMemo(() => {
+        return jobs.filter((j) => {
+          const finalDay = j.endDate && j.endDate >= j.date ? j.endDate : j.date;
+          return filter === "upcoming" ? finalDay >= today : finalDay < today;
+        });
+      }, [jobs, filter, today]);
+
+      return (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="font-cinzel text-xl font-semibold tracking-wide text-[#2c1810]">My Assigned Shifts</h2>
+              <p className="text-xs text-[#6b5144]">Confirm availability & open the Job Board for handoff notes</p>
+            </div>
+            <div className="flex bg-[#f4ede2] p-1 rounded-xl border border-[#e5dac9]">
+              <button
+                onClick={() => setFilter("upcoming")}
+                className={`px-3 py-1 rounded-lg text-xs font-semibold transition ${
+                  filter === "upcoming" ? "bg-[#2c1810] text-[#faf6f0]" : "text-[#6b5144]"
+                }`}
+              >
+                Upcoming
+              </button>
+              <button
+                onClick={() => setFilter("past")}
+                className={`px-3 py-1 rounded-lg text-xs font-semibold transition ${
+                  filter === "past" ? "bg-[#2c1810] text-[#faf6f0]" : "text-[#6b5144]"
+                }`}
+              >
+                Past
+              </button>
+            </div>
+          </div>
+
+          {filteredJobs.length === 0 ? (
+            <div className="bg-[#f4ede2]/70 border border-[#e5dac9] rounded-2xl p-8 text-center">
+              <Icon name="briefcase" className="w-8 h-8 text-[#c4883e] mx-auto mb-2" />
+              <p className="font-cinzel text-sm font-semibold text-[#2c1810]">No {filter} shifts assigned</p>
+              <p className="text-xs text-[#6b5144] mt-1">
+                When Carey assigns you to a Louisville project, it will appear right here.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {filteredJobs.map((job) => {
+                const myStatus = (job.responses && job.responses[currentUid]) || "pending";
+                const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(job.address || "")}`;
+                const isMultiDay = job.endDate && job.endDate > job.date;
+                const wDates = getJobWorkingDates(job);
+
+                return (
+                  <article key={job.id} className="bg-white rounded-2xl border border-[#e5dac9] shadow-sm overflow-hidden">
+                    <div className="bg-[#f4ede2] px-4 py-3 border-b border-[#e5dac9] flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <ServiceBadges job={job} compact />
+                        {isMultiDay && (
+                          <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#2c1810] text-[#f3c78b]">
+                            Multi-Day
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-xs font-semibold text-[#2c1810] flex items-center gap-1">
+                        <Icon name="calendar" className="w-3.5 h-3.5 text-[#c4883e]" />
+                        {formatJobDateRange(job)}
+                      </span>
+                    </div>
+
+                    <div className="p-4 space-y-3">
+                      <div>
+                        <h3 className="font-cinzel text-lg font-semibold text-[#2c1810] leading-snug">{job.title}</h3>
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1.5 text-xs text-[#5c3d2e]">
+                          <span className="flex items-center gap-1 font-medium">
+                            <Icon name="clock" className="w-3.5 h-3.5 text-[#c4883e]" />
+                            {formatTime12(job.startTime)} – {formatTime12(job.endTime)}
+                          </span>
+                          <a
+                            href={mapsUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="flex items-center gap-1 text-[#9a6321] hover:underline font-medium"
+                          >
+                            <Icon name="map-pin" className="w-3.5 h-3.5 text-[#c4883e]" />
+                            <span>{job.address}</span>
+                            <Icon name="external-link" className="w-3 h-3" />
+                          </a>
+                        </div>
+                      </div>
+
+                      {isMultiDay && (
+                        <div className="bg-[#faf6f0] rounded-xl p-2.5 border border-[#e5dac9]">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-[#6b5144] mb-1.5">
+                            Scheduled Work Days ({wDates.length})
+                          </p>
+                          <div className="flex flex-wrap gap-1.5">
+                            {wDates.map((d) => (
+                              <span key={d} className="text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-white border border-[#dccdb8] text-[#2c1810]">
+                                {formatDateWithWeekday(d)}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {job.siteNotes && (
+                        <div className="bg-[#faf6f0] rounded-xl p-3 border border-[#c4883e]/30 text-xs text-[#2c1810]">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-[#9a6321] mb-0.5 flex items-center gap-1">
+                            <Icon name="key-round" className="w-3 h-3" />
+                            Site Access & Other Site Notes
+                          </p>
+                          <p>{job.siteNotes}</p>
+                        </div>
+                      )}
+
+                      {job.tasks && job.tasks.length > 0 && (
+                        <div className="bg-[#faf6f0] rounded-xl p-3 border border-[#e5dac9]">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-[#6b5144] mb-1.5">
+                            Shift Tasks
+                          </p>
+                          <ul className="space-y-1.5">
+                            {job.tasks.map((task, idx) => (
+                              <li key={idx} className="text-xs text-[#2c1810] flex items-start gap-2">
+                                <span className="text-[#c4883e] mt-0.5">◆</span>
+                                <span>{task}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      {job.notes && (
+                        <div className="bg-amber-50/70 rounded-xl p-3 border border-amber-200/80 text-xs text-[#4a3225]">
+                          <span className="font-bold text-[#8f5f24] uppercase tracking-wider text-[10px] block mb-0.5">
+                            Owner Notes
+                          </span>
+                          {job.notes}
+                        </div>
+                      )}
+
+                      <div className="pt-2 border-t border-[#f0e6d8] space-y-2.5">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#6b5144]">
+                            Your Shift Status:
+                          </span>
+                          <span
+                            className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+                              myStatus === "accepted"
+                                ? "bg-emerald-100 text-emerald-800"
+                                : myStatus === "declined"
+                                ? "bg-red-100 text-red-800"
+                                : "bg-amber-100 text-amber-800"
+                            }`}
+                          >
+                            {myStatus === "accepted" ? "Confirmed: Working" : myStatus === "declined" ? "Declined" : "Awaiting Response"}
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2.5">
+                          <button
+                            onClick={() => onRespond(job, "accepted")}
+                            className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border transition ${
+                              myStatus === "accepted"
+                                ? "bg-emerald-700 text-white border-emerald-700 shadow-sm"
+                                : "bg-white text-emerald-800 border-emerald-300 hover:bg-emerald-50"
+                            }`}
+                          >
+                            <Icon name="check-circle-2" className="w-4 h-4" />
+                            <span>I can work it</span>
+                          </button>
+
+                          <button
+                            onClick={() => onRespond(job, "declined")}
+                            className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border transition ${
+                              myStatus === "declined"
+                                ? "bg-red-700 text-white border-red-700 shadow-sm"
+                                : "bg-white text-red-800 border-red-300 hover:bg-red-50"
+                            }`}
+                          >
+                            <Icon name="x-circle" className="w-4 h-4" />
+                            <span>I can't</span>
+                          </button>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2 pt-1">
+                          <button
+                            onClick={onOpenBoard}
+                            className="py-2 px-3 rounded-xl bg-[#f4ede2] hover:bg-[#e5dac9] text-[#2c1810] text-[11px] font-semibold flex items-center justify-center gap-1.5 transition"
+                          >
+                            <Icon name="message-square" className="w-3.5 h-3.5 text-[#c4883e]" />
+                            <span>Job Board & Notes</span>
+                          </button>
+                          <button
+                            onClick={onOpenClockIn}
+                            className="py-2 px-3 rounded-xl bg-[#2c1810] hover:bg-[#3e2318] text-[#faf6f0] text-[11px] font-semibold flex items-center justify-center gap-1.5 transition"
+                          >
+                            <Icon name="camera" className="w-3.5 h-3.5 text-[#e8b878]" />
+                            <span>Clock In / Out</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function JobBoardView({ jobs, jobUpdates, isOwner, onPostUpdate, onUpdateSiteNotes, onOpenPhoto }) {
+      const [selectedJobId, setSelectedJobId] = useState("");
+      const [postType, setPostType] = useState("progress");
+      const [postText, setPostText] = useState("");
+      const [postPhoto, setPostPhoto] = useState("");
+      const [posting, setPosting] = useState(false);
+
+      const [editingNotes, setEditingNotes] = useState(false);
+      const [notesDraft, setNotesDraft] = useState("");
+
+      useEffect(() => {
+        if (jobs.length > 0 && (!selectedJobId || !jobs.some((j) => j.id === selectedJobId))) {
+          setSelectedJobId(jobs[0].id);
+        }
+      }, [jobs, selectedJobId]);
+
+      const activeJob = jobs.find((j) => j.id === selectedJobId) || null;
+      const threadUpdates = useMemo(() => {
+        if (!activeJob) return [];
+        return jobUpdates.filter((u) => u.jobId === activeJob.id);
+      }, [jobUpdates, activeJob]);
+
+      const handleAttachPhoto = async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const compressed = await compressImageFile(file);
+        setPostPhoto(compressed);
+      };
+
+      const handleCreatePost = async (e) => {
+        e.preventDefault();
+        if (!activeJob || (!postText.trim() && !postPhoto)) return;
+        setPosting(true);
+        await onPostUpdate({
+          jobId: activeJob.id,
+          type: postType,
+          text: postText,
+          photo: postPhoto
+        });
+        setPostText("");
+        setPostPhoto("");
+        setPosting(false);
+      };
+
+      const saveNotes = async () => {
+        if (!activeJob) return;
+        await onUpdateSiteNotes(activeJob.id, notesDraft.trim());
+        setEditingNotes(false);
+      };
+
+      const isMultiDay = activeJob && activeJob.endDate && activeJob.endDate > activeJob.date;
+      const workingDates = activeJob ? getJobWorkingDates(activeJob) : [];
+
+      return (
+        <div className="space-y-5">
+          <div>
+            <h2 className="font-cinzel text-xl font-semibold tracking-wide text-[#2c1810]">Job Handoff & Updates</h2>
+            <p className="text-xs text-[#6b5144]">Select a job below to share progress, damage photos & other site notes</p>
+          </div>
+
+          <DiamondDivider />
+
+          {jobs.length === 0 ? (
+            <div className="bg-[#f4ede2]/70 border border-[#e5dac9] rounded-2xl p-8 text-center">
+              <Icon name="message-square" className="w-8 h-8 text-[#c4883e] mx-auto mb-2" />
+              <p className="font-cinzel text-sm font-semibold text-[#2c1810]">No Accessible Jobs Yet</p>
+              <p className="text-xs text-[#6b5144] mt-1">
+                Once you are assigned to a project, you can post progress and site notes here.
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="bg-[#2c1810] text-[#faf6f0] rounded-2xl p-4 border border-[#c4883e]/40 shadow-md">
+                <label className="block text-[10px] font-bold uppercase tracking-[0.18em] text-[#e8b878] mb-1.5">
+                  ♦ Select Active or Past Project
+                </label>
+                <div className="relative">
+                  <select
+                    value={selectedJobId}
+                    onChange={(e) => {
+                      setSelectedJobId(e.target.value);
+                      setEditingNotes(false);
+                    }}
+                    className="w-full appearance-none px-3.5 py-2.5 pr-9 rounded-xl bg-[#faf6f0] text-[#2c1810] font-semibold text-xs border border-[#c4883e] focus:outline-none"
+                  >
+                    {jobs.map((j) => (
+                      <option key={j.id} value={j.id}>
+                        {formatJobDateRange(j)} — {j.title}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#2c1810]">
+                    <Icon name="chevron-down" className="w-4 h-4" />
+                  </span>
+                </div>
+              </div>
+
+              {activeJob && (
+                <>
+                  <div className="bg-white rounded-2xl border border-[#e5dac9] p-4 shadow-sm space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                          <ServiceBadges job={activeJob} compact />
+                          {isMultiDay && (
+                            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#2c1810] text-[#f3c78b]">
+                              Multi-Day ({workingDates.length} Work Days)
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs font-bold text-[#8f5f24] mb-0.5 flex items-center gap-1">
+                          <Icon name="calendar" className="w-3.5 h-3.5 text-[#c4883e]" />
+                          <span>{formatJobDateRange(activeJob)}</span>
+                        </p>
+                        <h3 className="font-cinzel text-base font-semibold text-[#2c1810]">{activeJob.title}</h3>
+                        <p className="text-xs text-[#6b5144] flex items-center gap-1 mt-0.5">
+                          <Icon name="map-pin" className="w-3.5 h-3.5 text-[#c4883e]" />
+                          <span>{activeJob.address}</span>
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNotesDraft(activeJob.siteNotes || "");
+                          setEditingNotes(!editingNotes);
+                        }}
+                        className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-[#f4ede2] text-[#2c1810] hover:bg-[#e5dac9] transition shrink-0 flex items-center gap-1"
+                      >
+                        <Icon name="key-round" className="w-3 h-3 text-[#c4883e]" />
+                        <span>{editingNotes ? "Cancel" : "Edit Notes"}</span>
+                      </button>
+                    </div>
+
+                    {isMultiDay && (
+                      <div className="bg-[#faf6f0] rounded-xl p-3 border border-[#e5dac9]">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-[#6b5144] mb-1.5">
+                          Scheduled Work Days Within Project Span
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {workingDates.map((d) => (
+                            <span key={d} className="text-[11px] font-semibold px-2.5 py-0.5 rounded-lg bg-white border border-[#dccdb8] text-[#2c1810]">
+                              {formatDateWithWeekday(d)}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="bg-[#faf6f0] rounded-xl p-3 border border-[#c4883e]/35">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-[#9a6321] mb-1 flex items-center gap-1">
+                        <Icon name="key-round" className="w-3 h-3" />
+                        Site Access & Other Site Notes
+                      </p>
+                      {editingNotes ? (
+                        <div className="space-y-2 mt-1.5">
+                          <textarea
+                            rows={3}
+                            value={notesDraft}
+                            onChange={(e) => setNotesDraft(e.target.value)}
+                            placeholder="Gate code, lockbox PIN, parking details, pet notes, or special site instructions..."
+                            className="w-full p-2.5 rounded-xl bg-white border border-[#dccdb8] text-xs focus:outline-none focus:border-[#c4883e]"
+                          />
+                          <button
+                            type="button"
+                            onClick={saveNotes}
+                            className="px-3.5 py-1.5 rounded-xl bg-[#2c1810] text-[#faf6f0] text-xs font-semibold"
+                          >
+                            Save Site Notes
+                          </button>
+                        </div>
+                      ) : (
+                        <p className="text-xs text-[#2c1810]">
+                          {activeJob.siteNotes || "No site access or other site notes added yet. Tap 'Edit Notes' to add entry codes or parking info."}
+                        </p>
+                      )}
+                    </div>
+
+                    {activeJob.tasks && activeJob.tasks.length > 0 && (
+                      <div className="bg-[#faf6f0] rounded-xl p-3 border border-[#e5dac9]">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-[#6b5144] mb-1.5">
+                          Project Scope Checklist
+                        </p>
+                        <ul className="space-y-1">
+                          {activeJob.tasks.map((t, i) => (
+                            <li key={i} className="text-xs text-[#2c1810] flex items-start gap-2">
+                              <span className="text-[#c4883e]">◆</span>
+                              <span>{t}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+
+                  <form onSubmit={handleCreatePost} className="bg-white rounded-2xl border border-[#e5dac9] p-4 shadow-sm space-y-3">
+                    <h4 className="font-cinzel text-xs font-semibold uppercase tracking-wider text-[#2c1810]">
+                      ♦ Post Crew Update or Photo
+                    </h4>
+
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {[
+                        { id: "progress", label: "Progress Update" },
+                        { id: "damage", label: "Damage / Issue" },
+                        { id: "other", label: "Other Site Notes" }
+                      ].map((t) => (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() => setPostType(t.id)}
+                          className={`py-2 px-2 rounded-xl border text-[11px] font-semibold transition ${
+                            postType === t.id
+                              ? "bg-[#2c1810] text-[#faf6f0] border-[#2c1810]"
+                              : "bg-[#faf6f0] text-[#5c3d2e] border-[#e5dac9]"
+                          }`}
+                        >
+                          {t.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <textarea
+                      rows={3}
+                      value={postText}
+                      onChange={(e) => setPostText(e.target.value)}
+                      placeholder="Share what has been completed, what still needs to be done next shift, or document any pre-existing damage..."
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#faf6f0] border border-[#dccdb8] text-xs focus:outline-none focus:border-[#c4883e]"
+                    />
+
+                    {postPhoto && (
+                      <div className="relative inline-block">
+                        <img src={postPhoto} alt="Update preview" className="h-28 rounded-xl border border-[#e5dac9] object-cover" />
+                        <button
+                          type="button"
+                          onClick={() => setPostPhoto("")}
+                          className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-red-600 text-white flex items-center justify-center shadow"
+                        >
+                          <Icon name="x" className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-between gap-2 pt-1">
+                      <label className="cursor-pointer px-3 py-2 rounded-xl bg-[#f4ede2] hover:bg-[#e5dac9] text-[#2c1810] text-xs font-semibold flex items-center gap-1.5 transition">
+                        <Icon name="image" className="w-4 h-4 text-[#c4883e]" />
+                        <span>{postPhoto ? "Change Photo" : "Attach Photo"}</span>
+                        <input type="file" accept="image/*" onChange={handleAttachPhoto} className="hidden" />
+                      </label>
+
+                      <button
+                        type="submit"
+                        disabled={posting || (!postText.trim() && !postPhoto)}
+                        className="px-4 py-2 rounded-xl bg-[#c4883e] hover:bg-[#ad7430] text-white font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 shadow transition disabled:opacity-40"
+                      >
+                        <Icon name="send" className="w-3.5 h-3.5" />
+                        <span>{posting ? "Posting..." : "Post Update"}</span>
+                      </button>
+                    </div>
+                  </form>
+
+                  <div className="space-y-3">
+                    <h3 className="font-cinzel text-sm font-semibold uppercase tracking-wider text-[#2c1810]">
+                      Crew Handoff Thread ({threadUpdates.length})
+                    </h3>
+
+                    {threadUpdates.length === 0 ? (
+                      <div className="bg-[#f4ede2]/70 border border-[#e5dac9] rounded-2xl p-6 text-center text-xs text-[#6b5144]">
+                        No updates posted for this job yet. Be the first to leave a progress or site note!
+                      </div>
+                    ) : (
+                      threadUpdates.map((upd) => {
+                        const badgeStyle =
+                          upd.type === "damage"
+                            ? "bg-red-100 text-red-800 border-red-200"
+                            : upd.type === "other" || upd.type === "access"
+                            ? "bg-amber-100 text-amber-900 border-amber-200"
+                            : "bg-emerald-100 text-emerald-800 border-emerald-200";
+                        const badgeText =
+                          upd.type === "damage"
+                            ? "Damage / Issue"
+                            : upd.type === "other" || upd.type === "access"
+                            ? "Other Site Notes"
+                            : "Progress Update";
+
+                        return (
+                          <div key={upd.id} className="bg-white rounded-2xl border border-[#e5dac9] p-4 shadow-sm space-y-2.5">
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2">
+                                <div className="w-7 h-7 rounded-full bg-[#2c1810] text-[#e8b878] font-cinzel font-bold text-xs flex items-center justify-center">
+                                  {(upd.authorName || "C")[0]}
+                                </div>
+                                <div>
+                                  <p className="text-xs font-bold text-[#2c1810]">
+                                    {upd.authorName}
+                                    {upd.authorRole === "owner" && (
+                                      <span className="ml-1.5 text-[10px] font-semibold text-[#9a6321]">(Owner)</span>
+                                    )}
+                                  </p>
+                                  <p className="text-[10px] text-[#6b5144]">
+                                    {new Date(upd.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })} at {formatTimestamp(upd.createdAt)}
+                                  </p>
+                                </div>
+                              </div>
+                              <span className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${badgeStyle}`}>
+                                {badgeText}
+                              </span>
+                            </div>
+
+                            {upd.text && <p className="text-xs text-[#2c1810] leading-relaxed whitespace-pre-line">{upd.text}</p>}
+
+                            {upd.photo && (
+                              <button
+                                type="button"
+                                onClick={() => onOpenPhoto({ src: upd.photo, label: `${badgeText} — ${upd.authorName}` })}
+                                className="block w-full overflow-hidden rounded-xl border border-[#e5dac9]"
+                              >
+                                <img src={upd.photo} alt={badgeText} className="w-full max-h-60 object-cover hover:opacity-95 transition" />
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+                </>
+              )}
+            </>
+          )}
+        </div>
+      );
+    }
+
+    function CrewTimeClockView({ jobs, timeLogs, onClockIn, onClockOut, onOpenPhoto }) {
+      const activeShift = timeLogs.find((l) => !l.clockOutAt);
+      const completedLogs = timeLogs.filter((l) => Boolean(l.clockOutAt));
+
+      const [selectedJobId, setSelectedJobId] = useState("");
+      const [beforePhoto, setBeforePhoto] = useState("");
+      const [afterPhoto, setAfterPhoto] = useState("");
+      const [clockOutNote, setClockOutNote] = useState("");
+      const [busy, setBusy] = useState(false);
+      const [, setTick] = useState(0);
+
+      useEffect(() => {
+        if (!activeShift) return;
+        const iv = setInterval(() => setTick((t) => t + 1), 30000);
+        return () => clearInterval(iv);
+      }, [activeShift]);
+
+      useEffect(() => {
+        if (jobs.length > 0 && !selectedJobId) {
+          setSelectedJobId(jobs[0].id);
+        }
+      }, [jobs, selectedJobId]);
+
+      const handlePhotoPick = async (e, setter) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const compressed = await compressImageFile(file);
+        setter(compressed);
+      };
+
+      const submitClockIn = async (e) => {
+        e.preventDefault();
+        const job = jobs.find((j) => j.id === selectedJobId);
+        if (!job || !beforePhoto) return;
+        setBusy(true);
+        await onClockIn({ jobId: job.id, jobTitle: job.title, beforePhoto });
+        setBeforePhoto("");
+        setBusy(false);
+      };
+
+      const submitClockOut = async (e) => {
+        e.preventDefault();
+        if (!activeShift || !afterPhoto) return;
+        setBusy(true);
+        await onClockOut({ logId: activeShift.id, afterPhoto, clockOutNote });
+        setAfterPhoto("");
+        setClockOutNote("");
+        setBusy(false);
+      };
+
+      return (
+        <div className="space-y-5">
+          <div>
+            <h2 className="font-cinzel text-xl font-semibold tracking-wide text-[#2c1810]">Shift Time Clock</h2>
+            <p className="text-xs text-[#6b5144]">Snap a Before photo to clock in & an After photo to clock out</p>
+          </div>
+
+          <DiamondDivider />
+
+          {activeShift ? (
+            <form onSubmit={submitClockOut} className="bg-[#2c1810] text-[#faf6f0] rounded-2xl p-5 shadow-xl border border-[#c4883e]/50 space-y-4">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 mb-1.5">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                    On The Clock
+                  </span>
+                  <h3 className="font-cinzel text-lg font-semibold text-[#faf6f0]">{activeShift.jobTitle}</h3>
+                  <p className="text-xs text-[#e5dac9]/80 mt-0.5">
+                    Started at {formatTimestamp(activeShift.clockInAt)} • Elapsed: <strong className="text-[#f3c78b]">{formatDuration(activeShift.clockInAt)}</strong>
+                  </p>
+                </div>
+              </div>
+
+              {activeShift.beforePhoto && (
+                <div className="bg-[#3e2318] rounded-xl p-2.5 border border-[#c4883e]/30 flex items-center gap-3">
+                  <img
+                    src={activeShift.beforePhoto}
+                    alt="Before shift"
+                    onClick={() => onOpenPhoto({ src: activeShift.beforePhoto, label: "Before Shift Photo" })}
+                    className="w-16 h-16 rounded-lg object-cover border border-[#c4883e]/50 cursor-pointer shrink-0"
+                  />
+                  <div className="text-xs">
+                    <p className="font-bold text-[#e8b878]">Before Photo Logged</p>
+                    <p className="text-[#e5dac9]/80 text-[11px]">Tap thumbnail to inspect</p>
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#e8b878] mb-1.5">
+                  1. Attach After Shift Photo *
+                </label>
+                {afterPhoto ? (
+                  <div className="relative">
+                    <img src={afterPhoto} alt="After preview" className="w-full h-44 object-cover rounded-xl border border-[#c4883e]" />
+                    <button
+                      type="button"
+                      onClick={() => setAfterPhoto("")}
+                      className="absolute top-2 right-2 px-2.5 py-1 rounded-lg bg-black/75 text-white text-xs font-semibold"
+                    >
+                      Retake
+                    </button>
+                  </div>
+                ) : (
+                  <label className="cursor-pointer flex flex-col items-center justify-center p-5 rounded-xl border-2 border-dashed border-[#c4883e]/60 bg-[#3e2318]/70 hover:bg-[#3e2318] transition text-center">
+                    <Icon name="camera" className="w-6 h-6 text-[#e8b878] mb-1.5" />
+                    <span className="text-xs font-semibold text-[#faf6f0]">Take or Upload After Photo</span>
+                    <span className="text-[10px] text-[#e5dac9]/70 mt-0.5">Required before clocking out</span>
+                    <input type="file" accept="image/*" capture="environment" onChange={(e) => handlePhotoPick(e, setAfterPhoto)} className="hidden" />
+                  </label>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#e8b878] mb-1">
+                  2. Shift Wrap-Up Note (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={clockOutNote}
+                  onChange={(e) => setClockOutNote(e.target.value)}
+                  placeholder="e.g., Pantry finished, hauled 2 boxes to vehicle..."
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#faf6f0] text-[#2c1810] text-xs focus:outline-none"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={!afterPhoto || busy}
+                className="w-full py-3 rounded-xl bg-[#c4883e] hover:bg-[#ad7430] text-[#2c1810] font-bold text-xs uppercase tracking-[0.16em] shadow-md transition disabled:opacity-40"
+              >
+                {busy ? "Logging Shift..." : "♦ Clock Out & Save Shift ♦"}
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={submitClockIn} className="bg-white rounded-2xl border border-[#e5dac9] p-5 shadow-sm space-y-4">
+              <h3 className="font-cinzel text-base font-semibold text-[#2c1810]">♦ Start a Shift</h3>
+
+              {jobs.length === 0 ? (
+                <p className="text-xs text-[#6b5144]">You don't have any assigned jobs to clock into yet.</p>
+              ) : (
+                <>
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1">
+                      Select Assigned Job *
+                    </label>
+                    <select
+                      value={selectedJobId}
+                      onChange={(e) => setSelectedJobId(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#faf6f0] border border-[#dccdb8] text-xs font-semibold focus:outline-none focus:border-[#c4883e]"
+                    >
+                      {jobs.map((j) => (
+                        <option key={j.id} value={j.id}>
+                          {formatJobDateRange(j)} — {j.title}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1.5">
+                      Before Shift Photo *
+                    </label>
+                    {beforePhoto ? (
+                      <div className="relative">
+                        <img src={beforePhoto} alt="Before preview" className="w-full h-44 object-cover rounded-xl border border-[#c4883e]" />
+                        <button
+                          type="button"
+                          onClick={() => setBeforePhoto("")}
+                          className="absolute top-2 right-2 px-2.5 py-1 rounded-lg bg-black/75 text-white text-xs font-semibold"
+                        >
+                          Retake
+                        </button>
+                      </div>
+                    ) : (
+                      <label className="cursor-pointer flex flex-col items-center justify-center p-5 rounded-xl border-2 border-dashed border-[#c4883e]/60 bg-[#faf6f0] hover:bg-[#f4ede2] transition text-center">
+                        <Icon name="camera" className="w-6 h-6 text-[#c4883e] mb-1.5" />
+                        <span className="text-xs font-semibold text-[#2c1810]">Take or Upload Before Photo</span>
+                        <span className="text-[10px] text-[#6b5144] mt-0.5">Snap the workspace before starting</span>
+                        <input type="file" accept="image/*" capture="environment" onChange={(e) => handlePhotoPick(e, setBeforePhoto)} className="hidden" />
+                      </label>
+                    )}
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={!beforePhoto || !selectedJobId || busy}
+                    className="w-full py-3 rounded-xl bg-[#2c1810] hover:bg-[#3e2318] text-[#faf6f0] font-semibold text-xs uppercase tracking-[0.16em] shadow-md transition disabled:opacity-40"
+                  >
+                    {busy ? "Clocking In..." : "♦ Clock In Now ♦"}
+                  </button>
+                </>
+              )}
+            </form>
+          )}
+
+          <div className="space-y-3">
+            <h3 className="font-cinzel text-base font-semibold text-[#2c1810]">My Logged Shifts ({completedLogs.length})</h3>
+            {completedLogs.length === 0 ? (
+              <div className="bg-[#f4ede2]/70 border border-[#e5dac9] rounded-2xl p-6 text-center text-xs text-[#6b5144]">
+                Your completed clock-in/clock-out shifts will appear here.
+              </div>
+            ) : (
+              completedLogs.map((log) => (
+                <div key={log.id} className="bg-white rounded-2xl border border-[#e5dac9] p-4 shadow-sm space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="text-[11px] font-bold text-[#8f5f24]">{formatDisplayDate(log.date)}</p>
+                      <h4 className="font-cinzel text-sm font-semibold text-[#2c1810]">{log.jobTitle}</h4>
+                      <p className="text-xs text-[#6b5144] mt-0.5">
+                        {formatTimestamp(log.clockInAt)} – {formatTimestamp(log.clockOutAt)}
+                      </p>
+                    </div>
+                    <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-[#f4ede2] text-[#2c1810] border border-[#e5dac9]">
+                      {formatDuration(log.clockInAt, log.clockOutAt)}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {log.beforePhoto && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenPhoto({ src: log.beforePhoto, label: `Before — ${log.jobTitle}` })}
+                        className="text-left group"
+                      >
+                        <img src={log.beforePhoto} alt="Before" className="w-full h-24 object-cover rounded-xl border border-[#e5dac9] group-hover:opacity-90" />
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#6b5144] mt-1 block">Before</span>
+                      </button>
+                    )}
+                    {log.afterPhoto && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenPhoto({ src: log.afterPhoto, label: `After — ${log.jobTitle}` })}
+                        className="text-left group"
+                      >
+                        <img src={log.afterPhoto} alt="After" className="w-full h-24 object-cover rounded-xl border border-[#e5dac9] group-hover:opacity-90" />
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 mt-1 block">After</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {log.clockOutNote && (
+                    <p className="text-xs text-[#5c3d2e] bg-[#faf6f0] px-3 py-2 rounded-xl border border-[#e5dac9]">
+                      “{log.clockOutNote}”
+                    </p>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    function OwnerTimeLogsView({ timeLogs, jobs, crewRoster, onOpenPhoto }) {
+      const [filterCrew, setFilterCrew] = useState("all");
+      const [filterJob, setFilterJob] = useState("all");
+
+      const visibleLogs = useMemo(() => {
+        return timeLogs.filter((l) => {
+          if (filterCrew !== "all" && l.crewId !== filterCrew) return false;
+          if (filterJob !== "all" && l.jobId !== filterJob) return false;
+          return true;
+        });
+      }, [timeLogs, filterCrew, filterJob]);
+
+      const totalMinutes = useMemo(() => {
+        return visibleLogs.reduce((acc, l) => {
+          const end = l.clockOutAt || Date.now();
+          return acc + Math.max(0, Math.floor((end - l.clockInAt) / 60000));
+        }, 0);
+      }, [visibleLogs]);
+
+      const exportCSV = () => {
+        const header = ["Date", "Crew Member", "Job", "Clock In", "Clock Out", "Hours", "Note"];
+        const rows = visibleLogs.map((l) => {
+          const hrs = (((l.clockOutAt || Date.now()) - l.clockInAt) / 3600000).toFixed(2);
+          return [
+            l.date,
+            `"${(l.crewName || "").replace(/"/g, '""')}"`,
+            `"${(l.jobTitle || "").replace(/"/g, '""')}"`,
+            formatTimestamp(l.clockInAt),
+            l.clockOutAt ? formatTimestamp(l.clockOutAt) : "Active",
+            hrs,
+            `"${(l.clockOutNote || "").replace(/"/g, '""')}"`
+          ].join(",");
+        });
+        const blob = new Blob([[header.join(","), ...rows].join("
+")], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `space-shift-timesheets-${todayISO()}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+      };
+
+      return (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="font-cinzel text-xl font-semibold tracking-wide text-[#2c1810]">Crew Hours & Photos</h2>
+              <p className="text-xs text-[#6b5144]">
+                Total Filtered: <strong>{Math.floor(totalMinutes / 60)}h {totalMinutes % 60}m</strong> across {visibleLogs.length} shifts
+              </p>
+            </div>
+            <button
+              onClick={exportCSV}
+              className="px-3 py-2 rounded-xl bg-[#2c1810] hover:bg-[#3e2318] text-[#faf6f0] text-xs font-semibold flex items-center gap-1.5 shadow transition"
+            >
+              <Icon name="download" className="w-3.5 h-3.5 text-[#c4883e]" />
+              <span>Export CSV</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <select
+              value={filterCrew}
+              onChange={(e) => setFilterCrew(e.target.value)}
+              className="px-3 py-2 rounded-xl bg-white border border-[#dccdb8] text-xs font-semibold text-[#2c1810]"
+            >
+              <option value="all">All Crew Members</option>
+              {crewRoster.map((c) => (
+                <option key={c.uid} value={c.uid}>{c.name}</option>
+              ))}
+            </select>
+
+            <select
+              value={filterJob}
+              onChange={(e) => setFilterJob(e.target.value)}
+              className="px-3 py-2 rounded-xl bg-white border border-[#dccdb8] text-xs font-semibold text-[#2c1810]"
+            >
+              <option value="all">All Jobs</option>
+              {jobs.map((j) => (
+                <option key={j.id} value={j.id}>{j.title}</option>
+              ))}
+            </select>
+          </div>
+
+          {visibleLogs.length === 0 ? (
+            <div className="bg-[#f4ede2]/70 border border-[#e5dac9] rounded-2xl p-8 text-center text-xs text-[#6b5144]">
+              No clock-in logs match the current filter yet.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {visibleLogs.map((log) => (
+                <div key={log.id} className="bg-white rounded-2xl border border-[#e5dac9] p-4 shadow-sm space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold text-[#2c1810]">{log.crewName}</span>
+                        <span className="text-[11px] text-[#8f5f24] font-semibold">• {formatDisplayDate(log.date)}</span>
+                      </div>
+                      <h4 className="font-cinzel text-sm font-semibold text-[#2c1810] mt-0.5">{log.jobTitle}</h4>
+                      <p className="text-xs text-[#6b5144] mt-0.5">
+                        {formatTimestamp(log.clockInAt)} – {log.clockOutAt ? formatTimestamp(log.clockOutAt) : "Still clocked in"}
+                      </p>
+                    </div>
+                    <span
+                      className={`text-xs font-bold px-2.5 py-1 rounded-full ${
+                        log.clockOutAt
+                          ? "bg-[#f4ede2] text-[#2c1810] border border-[#e5dac9]"
+                          : "bg-emerald-100 text-emerald-800"
+                      }`}
+                    >
+                      {formatDuration(log.clockInAt, log.clockOutAt)}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {log.beforePhoto && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenPhoto({ src: log.beforePhoto, label: `Before — ${log.crewName} (${log.jobTitle})` })}
+                        className="text-left group"
+                      >
+                        <img src={log.beforePhoto} alt="Before" className="w-full h-28 object-cover rounded-xl border border-[#e5dac9] group-hover:opacity-90" />
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#6b5144] mt-1 block">Before Photo</span>
+                      </button>
+                    )}
+                    {log.afterPhoto ? (
+                      <button
+                        type="button"
+                        onClick={() => onOpenPhoto({ src: log.afterPhoto, label: `After — ${log.crewName} (${log.jobTitle})` })}
+                        className="text-left group"
+                      >
+                        <img src={log.afterPhoto} alt="After" className="w-full h-28 object-cover rounded-xl border border-[#e5dac9] group-hover:opacity-90" />
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 mt-1 block">After Photo</span>
+                      </button>
+                    ) : (
+                      <div className="h-28 rounded-xl border border-dashed border-[#dccdb8] bg-[#faf6f0] flex items-center justify-center text-[11px] text-[#6b5144] p-2 text-center">
+                        After photo pending clock-out
+                      </div>
+                    )}
+                  </div>
+
+                  {log.clockOutNote && (
+                    <p className="text-xs text-[#5c3d2e] bg-[#faf6f0] px-3 py-2 rounded-xl border border-[#e5dac9]">
+                      <strong>Wrap-up note:</strong> {log.clockOutNote}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function CrewTimeOffView({ timeOffList, recurringOffDays, onSubmitRequest, onSaveRecurring }) {
+      const [startDate, setStartDate] = useState(addDaysISO(todayISO(), 3));
+      const [endDate, setEndDate] = useState(addDaysISO(todayISO(), 3));
+      const [isAllDay, setIsAllDay] = useState(true);
+      const [startTime, setStartTime] = useState("09:00");
+      const [endTime, setEndTime] = useState("13:00");
+      const [reason, setReason] = useState("");
+      const [submitting, setSubmitting] = useState(false);
+
+      const [weeklyRules, setWeeklyRules] = useState(() => recurringOffDays || []);
+      const [savingWeekly, setSavingWeekly] = useState(false);
+
+      useEffect(() => {
+        setWeeklyRules(recurringOffDays || []);
+      }, [recurringOffDays]);
+
+      const toggleWeekday = (dayIdx) => {
+        setWeeklyRules((prev) => {
+          const exists = prev.find((r) => r.dayOfWeek === dayIdx);
+          if (exists) return prev.filter((r) => r.dayOfWeek !== dayIdx);
+          return [...prev, { dayOfWeek: dayIdx, startTime: "", endTime: "" }].sort((a, b) => a.dayOfWeek - b.dayOfWeek);
+        });
+      };
+
+      const updateWeekdayMode = (dayIdx, allDay) => {
+        setWeeklyRules((prev) =>
+          prev.map((r) =>
+            r.dayOfWeek === dayIdx
+              ? { ...r, startTime: allDay ? "" : "09:00", endTime: allDay ? "" : "13:00" }
+              : r
+          )
+        );
+      };
+
+      const updateWeekdayTime = (dayIdx, field, val) => {
+        setWeeklyRules((prev) =>
+          prev.map((r) => (r.dayOfWeek === dayIdx ? { ...r, [field]: val } : r))
+        );
+      };
+
+      const handleSaveWeekly = async () => {
+        setSavingWeekly(true);
+        await onSaveRecurring(weeklyRules);
+        setSavingWeekly(false);
+      };
+
+      const handleSubmit = async (e) => {
+        e.preventDefault();
+        if (!reason.trim()) return;
+        setSubmitting(true);
+        await onSubmitRequest({
+          startDate,
+          endDate: endDate < startDate ? startDate : endDate,
+          startTime: isAllDay ? "" : startTime,
+          endTime: isAllDay ? "" : endTime,
+          reason: reason.trim()
+        });
+        setReason("");
+        setSubmitting(false);
+      };
+
+      return (
+        <div className="space-y-6">
+          <div>
+            <h2 className="font-cinzel text-xl font-semibold tracking-wide text-[#2c1810]">Time Off & Availability</h2>
+            <p className="text-xs text-[#6b5144]">Set weekly recurring off days or request specific dates off</p>
+          </div>
+
+          <DiamondDivider />
+
+          <div className="bg-[#2c1810] text-[#faf6f0] rounded-2xl p-5 shadow-md border border-[#c4883e]/40 space-y-3.5">
+            <div>
+              <h3 className="font-cinzel text-sm font-semibold text-[#e8b878] tracking-wide">
+                ♦ Recurring Weekly Off Days
+              </h3>
+              <p className="text-xs text-[#e5dac9]/80 mt-0.5">
+                Tap any day of the week you are regularly unavailable so Carey sees it automatically when scheduling.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-7 gap-1.5">
+              {DAYS_OF_WEEK.map((d) => {
+                const active = weeklyRules.some((r) => r.dayOfWeek === d.idx);
+                return (
+                  <button
+                    key={d.idx}
+                    type="button"
+                    onClick={() => toggleWeekday(d.idx)}
+                    className={`py-2.5 rounded-xl text-xs font-bold border transition ${
+                      active
+                        ? "bg-[#c4883e] text-[#2c1810] border-[#c4883e] shadow"
+                        : "bg-[#3e2318] text-[#e5dac9] border-[#c4883e]/30 hover:border-[#c4883e]"
+                    }`}
+                  >
+                    {d.short}
+                  </button>
+                );
+              })}
+            </div>
+
+            {weeklyRules.length > 0 && (
+              <div className="space-y-2.5 pt-1">
+                {weeklyRules.map((rule) => {
+                  const dayObj = DAYS_OF_WEEK.find((d) => d.idx === rule.dayOfWeek);
+                  const ruleAllDay = !rule.startTime && !rule.endTime;
+                  return (
+                    <div key={rule.dayOfWeek} className="bg-[#3e2318] px-3 py-2.5 rounded-xl border border-[#c4883e]/30 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-[#faf6f0]">Every {dayObj?.label}</span>
+                        <div className="flex bg-[#2c1810] p-0.5 rounded-lg border border-[#c4883e]/40">
+                          <button
+                            type="button"
+                            onClick={() => updateWeekdayMode(rule.dayOfWeek, true)}
+                            className={`px-2.5 py-1 rounded-md text-[10px] font-bold transition ${
+                              ruleAllDay ? "bg-[#c4883e] text-[#2c1810]" : "text-[#e5dac9]"
+                            }`}
+                          >
+                            All Day
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => updateWeekdayMode(rule.dayOfWeek, false)}
+                            className={`px-2.5 py-1 rounded-md text-[10px] font-bold transition ${
+                              !ruleAllDay ? "bg-[#c4883e] text-[#2c1810]" : "text-[#e5dac9]"
+                            }`}
+                          >
+                            Specific Hours
+                          </button>
+                        </div>
+                      </div>
+
+                      {!ruleAllDay && (
+                        <div className="grid grid-cols-2 gap-2 pt-0.5">
+                          <div>
+                            <label className="block text-[9px] uppercase tracking-wider text-[#e8b878] mb-0.5">From</label>
+                            <input
+                              type="time"
+                              value={rule.startTime || "09:00"}
+                              onChange={(e) => updateWeekdayTime(rule.dayOfWeek, "startTime", e.target.value)}
+                              className="w-full px-2.5 py-1.5 rounded-lg bg-[#faf6f0] text-[#2c1810] text-xs font-semibold focus:outline-none"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[9px] uppercase tracking-wider text-[#e8b878] mb-0.5">To</label>
+                            <input
+                              type="time"
+                              value={rule.endTime || "13:00"}
+                              onChange={(e) => updateWeekdayTime(rule.dayOfWeek, "endTime", e.target.value)}
+                              className="w-full px-2.5 py-1.5 rounded-lg bg-[#faf6f0] text-[#2c1810] text-xs font-semibold focus:outline-none"
+                            />
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={handleSaveWeekly}
+              disabled={savingWeekly}
+              className="w-full py-2.5 rounded-xl bg-[#c4883e] hover:bg-[#ad7430] text-[#2c1810] font-bold text-xs uppercase tracking-[0.14em] transition"
+            >
+              {savingWeekly ? "Saving..." : "♦ Save Recurring Off Days ♦"}
+            </button>
+          </div>
+
+          <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-[#e5dac9] p-5 shadow-sm space-y-4">
+            <h3 className="font-cinzel text-sm font-semibold text-[#2c1810] tracking-wide">
+              ♦ Request Specific Dates Off
+            </h3>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1">
+                  First Day Off *
+                </label>
+                <input
+                  type="date"
+                  required
+                  value={startDate}
+                  onChange={(e) => {
+                    setStartDate(e.target.value);
+                    if (endDate < e.target.value) setEndDate(e.target.value);
+                  }}
+                  className="w-full px-3 py-2.5 rounded-xl bg-[#faf6f0] border border-[#dccdb8] text-xs font-medium focus:outline-none focus:border-[#c4883e]"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1">
+                  Last Day Off *
+                </label>
+                <input
+                  type="date"
+                  required
+                  min={startDate}
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  className="w-full px-3 py-2.5 rounded-xl bg-[#faf6f0] border border-[#dccdb8] text-xs font-medium focus:outline-none focus:border-[#c4883e]"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1.5">
+                Time of Day
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsAllDay(true)}
+                  className={`p-2.5 rounded-xl border text-left transition ${
+                    isAllDay
+                      ? "bg-[#2c1810] text-[#faf6f0] border-[#2c1810]"
+                      : "bg-[#faf6f0] text-[#2c1810] border-[#e5dac9] hover:border-[#c4883e]"
+                  }`}
+                >
+                  <div className="flex items-center gap-1.5 font-semibold text-xs">
+                    <Icon name="calendar" className="w-3.5 h-3.5 text-[#c4883e]" />
+                    <span>All Day</span>
+                  </div>
+                  <p className={`text-[10px] mt-0.5 ${isAllDay ? "text-[#e5dac9]/80" : "text-[#6b5144]"}`}>
+                    Unavailable entire day
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setIsAllDay(false)}
+                  className={`p-2.5 rounded-xl border text-left transition ${
+                    !isAllDay
+                      ? "bg-[#2c1810] text-[#faf6f0] border-[#2c1810]"
+                      : "bg-[#faf6f0] text-[#2c1810] border-[#e5dac9] hover:border-[#c4883e]"
+                  }`}
+                >
+                  <div className="flex items-center gap-1.5 font-semibold text-xs">
+                    <Icon name="clock" className="w-3.5 h-3.5 text-[#c4883e]" />
+                    <span>Specific Hours</span>
+                  </div>
+                  <p className={`text-[10px] mt-0.5 ${!isAllDay ? "text-[#e5dac9]/80" : "text-[#6b5144]"}`}>
+                    Choose exact start & end time
+                  </p>
+                </button>
+              </div>
+
+              {!isAllDay && (
+                <div className="grid grid-cols-2 gap-3 mt-3 bg-[#faf6f0] p-3 rounded-xl border border-[#e5dac9]">
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5c3d2e] mb-1">
+                      Unavailable From *
+                    </label>
+                    <input
+                      type="time"
+                      required
+                      value={startTime}
+                      onChange={(e) => setStartTime(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl bg-white border border-[#dccdb8] text-xs font-semibold focus:outline-none focus:border-[#c4883e]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5c3d2e] mb-1">
+                      Unavailable Until *
+                    </label>
+                    <input
+                      type="time"
+                      required
+                      value={endTime}
+                      onChange={(e) => setEndTime(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl bg-white border border-[#dccdb8] text-xs font-semibold focus:outline-none focus:border-[#c4883e]"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1">
+                Reason (Private — Visible Only to Carey) *
+              </label>
+              <textarea
+                rows={3}
+                required
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder="Share any details Carey should know..."
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#faf6f0] border border-[#dccdb8] text-xs focus:outline-none focus:border-[#c4883e]"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full py-3 rounded-xl bg-[#c4883e] hover:bg-[#ad7430] text-white font-semibold text-xs uppercase tracking-[0.16em] shadow-md transition"
+            >
+              {submitting ? "Submitting..." : "♦ Submit Time-Off Request ♦"}
+            </button>
+          </form>
+
+          <div className="space-y-3">
+            <h3 className="font-cinzel text-base font-semibold text-[#2c1810]">My Submitted Requests</h3>
+            {timeOffList.length === 0 ? (
+              <div className="bg-[#f4ede2]/70 border border-[#e5dac9] rounded-2xl p-6 text-center text-xs text-[#6b5144]">
+                No one-time time-off requests submitted yet.
+              </div>
+            ) : (
+              timeOffList.map((req) => (
+                <div key={req.id} className="bg-white rounded-2xl border border-[#e5dac9] p-4 flex items-start justify-between gap-3">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-bold text-[#2c1810]">
+                        {req.startDate === req.endDate
+                          ? formatDisplayDate(req.startDate)
+                          : `${formatShortDate(req.startDate)} – ${formatDisplayDate(req.endDate)}`}
+                      </span>
+                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#f4ede2] text-[#8f5f24]">
+                        {formatTimeWindow(req)}
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#5c3d2e]">{req.reason}</p>
+                  </div>
+                  <StatusPill status={req.status} />
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    function OwnerJobsView({ jobs, crewRoster, timeOffList, onSaveJob, onDeleteJob }) {
+      const [editingJob, setEditingJob] = useState(null);
+      const [showModal, setShowModal] = useState(false);
+
+      const crewMap = useMemo(() => {
+        const m = {};
+        crewRoster.forEach((c) => { m[c.uid] = c; });
+        return m;
+      }, [crewRoster]);
+
+      const openNew = () => {
+        setEditingJob(null);
+        setShowModal(true);
+      };
+
+      const openEdit = (job) => {
+        setEditingJob(job);
+        setShowModal(true);
+      };
+
+      return (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="font-cinzel text-xl font-semibold tracking-wide text-[#2c1810]">Scheduled Jobs</h2>
+              <p className="text-xs text-[#6b5144]">{jobs.length} total projects in Louisville, KY</p>
+            </div>
+            <button
+              onClick={openNew}
+              className="px-4 py-2.5 rounded-xl bg-[#c4883e] hover:bg-[#ad7430] text-white font-semibold text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-md transition"
+            >
+              <Icon name="plus" className="w-4 h-4" />
+              <span>Add Job</span>
+            </button>
+          </div>
+
+          {jobs.length === 0 ? (
+            <div className="bg-[#f4ede2]/70 border border-[#e5dac9] rounded-2xl p-8 text-center">
+              <Icon name="briefcase" className="w-8 h-8 text-[#c4883e] mx-auto mb-2" />
+              <p className="font-cinzel text-sm font-semibold">No jobs scheduled yet</p>
+              <p className="text-xs text-[#6b5144] mt-1 mb-4">Tap “Add Job” to create your first crew shift.</p>
+              <button onClick={openNew} className="px-4 py-2 rounded-xl bg-[#2c1810] text-[#faf6f0] text-xs font-semibold">
+                Schedule First Job
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {jobs.map((job) => {
+                const isMultiDay = job.endDate && job.endDate > job.date;
+                const wDates = getJobWorkingDates(job);
+
+                return (
+                  <article key={job.id} className="bg-white rounded-2xl border border-[#e5dac9] shadow-sm overflow-hidden">
+                    <div className="bg-[#f4ede2] px-4 py-2.5 border-b border-[#e5dac9] flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <ServiceBadges job={job} compact />
+                        {isMultiDay && (
+                          <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#2c1810] text-[#f3c78b]">
+                            Multi-Day
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <button
+                          onClick={() => openEdit(job)}
+                          className="p-1.5 rounded-lg text-[#2c1810] hover:bg-[#e5dac9]/70 transition"
+                          title="Edit Job"
+                        >
+                          <Icon name="pencil" className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => onDeleteJob(job.id)}
+                          className="p-1.5 rounded-lg text-red-700 hover:bg-red-100/70 transition"
+                          title="Delete Job"
+                        >
+                          <Icon name="trash-2" className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="p-4 space-y-3">
+                      <div>
+                        <h3 className="font-cinzel text-lg font-semibold text-[#2c1810]">{job.title}</h3>
+                        <p className="text-xs text-[#5c3d2e] mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                          <span className="font-semibold">{formatJobDateRange(job)}</span>
+                          <span>•</span>
+                          <span>{formatTime12(job.startTime)} – {formatTime12(job.endTime)}</span>
+                        </p>
+                        <p className="text-xs text-[#6b5144] mt-0.5 flex items-center gap-1">
+                          <Icon name="map-pin" className="w-3.5 h-3.5 text-[#c4883e]" />
+                          <span>{job.address}</span>
+                        </p>
+                      </div>
+
+                      {isMultiDay && (
+                        <div className="flex flex-wrap gap-1.5 pt-0.5">
+                          {wDates.map((d) => (
+                            <span key={d} className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-[#faf6f0] border border-[#e5dac9] text-[#5c3d2e]">
+                              {formatDateWithWeekday(d)}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="pt-2 border-t border-[#f0e6d8]">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-[#6b5144] mb-2">
+                          Assigned Crew & Confirmations ({(job.assignedCrewIds || []).length})
+                        </p>
+                        {(job.assignedCrewIds || []).length === 0 ? (
+                          <p className="text-xs italic text-[#8a7060]">No crew assigned yet — tap pencil to assign.</p>
+                        ) : (
+                          <div className="flex flex-wrap gap-2">
+                            {(job.assignedCrewIds || []).map((uid) => {
+                              const member = crewMap[uid];
+                              const resp = (job.responses && job.responses[uid]) || "pending";
+                              return (
+                                <div
+                                  key={uid}
+                                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border bg-[#faf6f0] border-[#e5dac9]"
+                                >
+                                  <span className="font-semibold text-[#2c1810]">{member ? member.name : "Crew Member"}</span>
+                                  <span
+                                    className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full ${
+                                      resp === "accepted"
+                                        ? "bg-emerald-100 text-emerald-800"
+                                        : resp === "declined"
+                                        ? "bg-red-100 text-red-800"
+                                        : "bg-amber-100 text-amber-800"
+                                    }`}
+                                  >
+                                    {resp === "accepted" ? "Working" : resp === "declined" ? "Can't" : "Pending"}
+                                  </span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+
+          {showModal && (
+            <JobEditorModal
+              job={editingJob}
+              crewRoster={crewRoster}
+              timeOffList={timeOffList}
+              onClose={() => setShowModal(false)}
+              onSave={async (payload) => {
+                await onSaveJob(payload, editingJob?.id);
+                setShowModal(false);
+              }}
+            />
+          )}
+        </div>
+      );
+    }
+
+    function JobEditorModal({ job, crewRoster, timeOffList, onClose, onSave }) {
+      const [title, setTitle] = useState(job?.title || "");
+      const [categories, setCategories] = useState(() => {
+        if (Array.isArray(job?.categories) && job.categories.length > 0) return job.categories;
+        if (job?.category && SERVICE_CATEGORIES.includes(job.category)) return [job.category];
+        return ["Home Organizing"];
+      });
+      const [showOtherCat, setShowOtherCat] = useState(() => {
+        if (job?.customCategory) return true;
+        if (job?.category && !SERVICE_CATEGORIES.includes(job.category)) return true;
+        return false;
+      });
+      const [customCategory, setCustomCategory] = useState(() => {
+        if (job?.customCategory) return job.customCategory;
+        if (job?.category && !SERVICE_CATEGORIES.includes(job.category)) return job.category;
+        return "";
+      });
+
+      const [date, setDate] = useState(job?.date || addDaysISO(todayISO(), 1));
+      const [endDate, setEndDate] = useState(job?.endDate || job?.date || addDaysISO(todayISO(), 1));
+      const [workingDates, setWorkingDates] = useState(() =>
+        job ? getJobWorkingDates(job) : [addDaysISO(todayISO(), 1)]
+      );
+
+      const [startTime, setStartTime] = useState(job?.startTime || "09:00");
+      const [endTime, setEndTime] = useState(job?.endTime || "14:00");
+      const [address, setAddress] = useState(job?.address || "");
+      const [siteNotes, setSiteNotes] = useState(job?.siteNotes || "");
+      const [tasksText, setTasksText] = useState((job?.tasks || []).join("
+"));
+      const [notes, setNotes] = useState(job?.notes || "");
+      const [assignedCrewIds, setAssignedCrewIds] = useState(job?.assignedCrewIds || []);
+      const [saving, setSaving] = useState(false);
+
+      const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, endDate]);
+      const isMultiDay = spanDates.length > 1;
+
+      const handleStartDateChange = (newStart) => {
+        const nextEnd = endDate < newStart ? newStart : endDate;
+        setDate(newStart);
+        setEndDate(nextEnd);
+        const allInSpan = enumerateDatesBetween(newStart, nextEnd);
+        setWorkingDates((prev) => {
+          const kept = prev.filter((d) => d >= newStart && d <= nextEnd);
+          return kept.length > 0 ? kept : allInSpan;
+        });
+      };
+
+      const handleEndDateChange = (newEnd) => {
+        const clampedEnd = newEnd < date ? date : newEnd;
+        setEndDate(clampedEnd);
+        const allInSpan = enumerateDatesBetween(date, clampedEnd);
+        setWorkingDates((prev) => {
+          if (prev.length <= 1 && clampedEnd > date) return allInSpan;
+          const kept = prev.filter((d) => d >= date && d <= clampedEnd);
+          return kept.length > 0 ? kept : allInSpan;
+        });
+      };
+
+      const toggleWorkingDate = (d) => {
+        setWorkingDates((prev) => {
+          if (prev.includes(d)) {
+            if (prev.length === 1) return prev;
+            return prev.filter((x) => x !== d);
+          }
+          return [...prev, d].sort();
+        });
+      };
+
+      const selectWeekdayWorkingDates = () => {
+        const weekdays = spanDates.filter((d) => {
+          const [y, m, day] = d.split("-").map(Number);
+          const dow = new Date(y, m - 1, day).getDay();
+          return dow >= 1 && dow <= 5;
+        });
+        setWorkingDates(weekdays.length > 0 ? weekdays : spanDates);
+      };
+
+      const toggleCategory = (cat) => {
+        setCategories((prev) =>
+          prev.includes(cat) ? prev.filter((c) => c !== cat) : [...prev, cat]
+        );
+      };
+
+      const toggleCrew = (uid) => {
+        setAssignedCrewIds((prev) => (prev.includes(uid) ? prev.filter((id) => id !== uid) : [...prev, uid]));
+      };
+
+      const getConflictInfo = (member) => {
+        const activeDates = workingDates.length > 0 ? workingDates : [date];
+        const reqs = timeOffList.filter(
+          (r) => r.crewId === member.uid && r.status !== "denied" && activeDates.some((d) => d >= r.startDate && d <= r.endDate)
+        );
+        if (reqs.length > 0) {
+          const r = reqs[0];
+          const conflictDays = activeDates.filter((d) => d >= r.startDate && d <= r.endDate);
+          const dayLabel = conflictDays.length === 1 ? formatShortDate(conflictDays[0]) : `${conflictDays.length} work days`;
+          return `${r.status === "approved" ? "Off" : "Requested Off"} (${dayLabel} • ${formatTimeWindow(r)})`;
+        }
+        const recurring = member.recurringOffDays || [];
+        if (recurring.length > 0) {
+          for (const d of activeDates) {
+            const [y, m, day] = d.split("-").map(Number);
+            const dow = new Date(y, m - 1, day).getDay();
+            const match = recurring.find((r) => r.dayOfWeek === dow);
+            if (match) {
+              const dayName = DAYS_OF_WEEK.find((x) => x.idx === dow)?.short;
+              return `Recurring Off (${dayName}s • ${formatTimeWindow(match)})`;
+            }
+          }
+        }
+        return null;
+      };
+
+      const handleSubmit = async (e) => {
+        e.preventDefault();
+        const finalCategories = [...categories];
+        const cleanCustom = showOtherCat ? customCategory.trim() : "";
+        if (finalCategories.length === 0 && !cleanCustom) {
+          finalCategories.push("Home Organizing");
+        }
+        const finalEnd = endDate && endDate >= date ? endDate : date;
+        const finalWorkingDates = (workingDates.length > 0 ? workingDates : enumerateDatesBetween(date, finalEnd))
+          .filter((d) => d >= date && d <= finalEnd)
+          .sort();
+
+        setSaving(true);
+        const existingResponses = job?.responses || {};
+        const nextResponses = {};
+        assignedCrewIds.forEach((uid) => {
+          nextResponses[uid] = existingResponses[uid] || "pending";
+        });
+
+        await onSave({
+          title: title.trim(),
+          category: finalCategories[0] || cleanCustom || "Home Organizing",
+          categories: finalCategories,
+          customCategory: cleanCustom,
+          date,
+          endDate: finalEnd,
+          workingDates: finalWorkingDates,
+          startTime,
+          endTime,
+          address: address.trim(),
+          siteNotes: siteNotes.trim(),
+          tasks: tasksText.split("
+").map((t) => t.trim()).filter(Boolean),
+          notes: notes.trim(),
+          assignedCrewIds,
+          responses: nextResponses
+        });
+        setSaving(false);
+      };
+
+      return (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="bg-[#faf6f0] text-[#2c1810] w-full max-w-lg max-h-[92vh] rounded-t-3xl sm:rounded-2xl shadow-2xl border border-[#c4883e]/40 flex flex-col overflow-hidden">
+            <div className="bg-[#2c1810] text-[#faf6f0] px-5 py-4 flex items-center justify-between">
+              <h3 className="font-cinzel text-base font-semibold tracking-wider uppercase">
+                {job ? "Edit Louisville Job" : "Schedule New Job"}
+              </h3>
+              <button onClick={onClose} className="p-1.5 rounded-lg text-[#e5dac9] hover:text-white">
+                <Icon name="x" className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="p-5 overflow-y-auto space-y-4">
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1">
+                  Project / Job Title *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="e.g., Norton Commons Whole-Home Organizing & Clean"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#dccdb8] text-xs focus:outline-none focus:border-[#c4883e]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1.5">
+                  Service Categories (Select All That Apply)
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {SERVICE_CATEGORIES.map((c) => {
+                    const selected = categories.includes(c);
+                    return (
+                      <button
+                        key={c}
+                        type="button"
+                        onClick={() => toggleCategory(c)}
+                        className={`px-3 py-1.5 rounded-full text-xs font-semibold border flex items-center gap-1 transition ${
+                          selected
+                            ? "bg-[#2c1810] text-[#faf6f0] border-[#2c1810] shadow-xs"
+                            : "bg-white text-[#5c3d2e] border-[#dccdb8] hover:border-[#c4883e]"
+                        }`}
+                      >
+                        {selected && <Icon name="check" className="w-3 h-3 text-[#c4883e]" />}
+                        <span>{c}</span>
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    onClick={() => setShowOtherCat((prev) => !prev)}
+                    className={`px-3 py-1.5 rounded-full text-xs font-semibold border flex items-center gap-1 transition ${
+                      showOtherCat
+                        ? "bg-[#c4883e] text-white border-[#c4883e] shadow-xs"
+                        : "bg-white text-[#8f5f24] border-[#c4883e]/50 hover:bg-[#f4ede2]"
+                    }`}
+                  >
+                    <Icon name={showOtherCat ? "check" : "plus"} className="w-3 h-3" />
+                    <span>Other</span>
+                  </button>
+                </div>
+
+                {showOtherCat && (
+                  <div className="mt-2.5">
+                    <input
+                      type="text"
+                      value={customCategory}
+                      onChange={(e) => setCustomCategory(e.target.value)}
+                      placeholder="Type custom service (e.g., Estate Sale Prep, Garage Haul-Out)..."
+                      className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#c4883e] text-xs focus:outline-none"
+                    />
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1">
+                    Start Date *
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={date}
+                    onChange={(e) => handleStartDateChange(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#dccdb8] text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1">
+                    End Date
+                  </label>
+                  <input
+                    type="date"
+                    min={date}
+                    value={endDate}
+                    onChange={(e) => handleEndDateChange(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#dccdb8] text-xs"
+                  />
+                </div>
+              </div>
+
+              {isMultiDay && (
+                <div className="bg-[#f4ede2] p-3.5 rounded-xl border border-[#c4883e]/40 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-[#2c1810]">
+                        Select Working Days Within Span ({workingDates.length} of {spanDates.length})
+                      </p>
+                      <p className="text-[10px] text-[#6b5144]">
+                        Tap the exact dates your crew will be on site
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setWorkingDates(spanDates)}
+                        className="text-[10px] font-semibold px-2 py-1 rounded-lg bg-white border border-[#dccdb8] text-[#2c1810] hover:border-[#c4883e]"
+                      >
+                        All
+                      </button>
+                      <button
+                        type="button"
+                        onClick={selectWeekdayWorkingDates}
+                        className="text-[10px] font-semibold px-2 py-1 rounded-lg bg-white border border-[#dccdb8] text-[#2c1810] hover:border-[#c4883e]"
+                      >
+                        Mon–Fri
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto pt-0.5">
+                    {spanDates.map((d) => {
+                      const active = workingDates.includes(d);
+                      return (
+                        <button
+                          key={d}
+                          type="button"
+                          onClick={() => toggleWorkingDate(d)}
+                          className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition ${
+                            active
+                              ? "bg-[#2c1810] text-[#faf6f0] border-[#2c1810] shadow-xs"
+                              : "bg-white text-[#6b5144] border-[#dccdb8] opacity-75 hover:opacity-100"
+                          }`}
+                        >
+                          {formatDateWithWeekday(d)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1">
+                    Daily Start Time *
+                  </label>
+                  <input
+                    type="time"
+                    required
+                    value={startTime}
+                    onChange={(e) => setStartTime(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#dccdb8] text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1">
+                    Daily End Time *
+                  </label>
+                  <input
+                    type="time"
+                    required
+                    value={endTime}
+                    onChange={(e) => setEndTime(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#dccdb8] text-xs"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1">
+                  Client Street Address (Louisville Area) *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  placeholder="e.g., 1422 Willow Ave, Louisville, KY 40204"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#dccdb8] text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1">
+                  Site Access & Other Site Notes
+                </label>
+                <input
+                  type="text"
+                  value={siteNotes}
+                  onChange={(e) => setSiteNotes(e.target.value)}
+                  placeholder="Lockbox PIN, driveway parking, pet notes..."
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#dccdb8] text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1">
+                  Shift Tasks (One per line)
+                </label>
+                <textarea
+                  rows={3}
+                  value={tasksText}
+                  onChange={(e) => setTasksText(e.target.value)}
+                  placeholder={"Empty & sort kitchen cabinets
+Install drawer organizers
+Label clear pantry bins"}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#dccdb8] text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1">
+                  Crew Notes & Supplies Needed
+                </label>
+                <textarea
+                  rows={2}
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="Bring label maker, step stool, or furniture sliders..."
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#dccdb8] text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1.5">
+                  Assign Crew Members
+                </label>
+                {crewRoster.length === 0 ? (
+                  <p className="text-xs italic text-[#6b5144] bg-[#f4ede2] p-3 rounded-xl">
+                    No crew accounts registered yet. Once crew members create their accounts, they appear here.
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {crewRoster.map((member) => {
+                      const selected = assignedCrewIds.includes(member.uid);
+                      const conflict = getConflictInfo(member);
+                      return (
+                        <button
+                          key={member.uid}
+                          type="button"
+                          onClick={() => toggleCrew(member.uid)}
+                          className={`w-full p-3 rounded-xl border text-left flex items-center justify-between transition ${
+                            selected
+                              ? "bg-[#2c1810] text-[#faf6f0] border-[#2c1810]"
+                              : "bg-white text-[#2c1810] border-[#dccdb8]"
+                          }`}
+                        >
+                          <div>
+                            <p className="text-xs font-bold">{member.name}</p>
+                            {conflict && (
+                              <p className={`text-[10px] mt-0.5 flex items-center gap-1 ${selected ? "text-amber-300" : "text-amber-700"}`}>
+                                <Icon name="alert-triangle" className="w-3 h-3" />
+                                <span>{conflict}</span>
+                              </p>
+                            )}
+                          </div>
+                          <span
+                            className={`w-5 h-5 rounded-full flex items-center justify-center border ${
+                              selected ? "bg-[#c4883e] border-[#c4883e] text-[#2c1810]" : "border-[#dccdb8]"
+                            }`}
+                          >
+                            {selected && <Icon name="check" className="w-3.5 h-3.5" />}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <div className="pt-2 flex gap-2.5">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="flex-1 py-3 rounded-xl border border-[#dccdb8] bg-white text-xs font-semibold text-[#5c3d2e]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="flex-2 px-6 py-3 rounded-xl bg-[#c4883e] hover:bg-[#ad7430] text-white text-xs font-bold uppercase tracking-wider shadow-md"
+                >
+                  {saving ? "Saving..." : job ? "Save Changes" : "Publish Job"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      );
+    }
+
+    function OwnerTimeOffView({ timeOffList, crewRoster, onDecision }) {
+      const pending = timeOffList.filter((r) => r.status === "pending");
+      const past = timeOffList.filter((r) => r.status !== "pending");
+      const recurringCrew = crewRoster.filter((c) => (c.recurringOffDays || []).length > 0);
+
+      return (
+        <div className="space-y-5">
+          <div>
+            <h2 className="font-cinzel text-xl font-semibold tracking-wide text-[#2c1810]">Time-Off & Weekly Schedules</h2>
+            <p className="text-xs text-[#6b5144]">Approve requests & review recurring crew off days</p>
+          </div>
+
+          {recurringCrew.length > 0 && (
+            <div className="bg-[#f4ede2] border border-[#e5dac9] rounded-2xl p-4 space-y-2.5">
+              <h3 className="font-cinzel text-xs font-semibold uppercase tracking-wider text-[#2c1810]">
+                ♦ Recurring Weekly Off Days
+              </h3>
+              <div className="space-y-1.5">
+                {recurringCrew.map((member) => (
+                  <div key={member.uid} className="bg-white rounded-xl px-3 py-2 border border-[#e5dac9] flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="font-bold text-[#2c1810]">{member.name}</span>
+                    <div className="flex flex-wrap gap-1">
+                      {(member.recurringOffDays || []).map((r) => {
+                        const dLabel = DAYS_OF_WEEK.find((d) => d.idx === r.dayOfWeek)?.short;
+                        return (
+                          <span key={r.dayOfWeek} className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#faf6f0] text-[#8f5f24] border border-[#e5dac9]">
+                            {dLabel}s ({formatTimeWindow(r)})
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="space-y-3">
+            <h3 className="font-cinzel text-sm font-semibold uppercase tracking-wider text-[#8f5f24]">
+              Awaiting Decision ({pending.length})
+            </h3>
+            {pending.length === 0 ? (
+              <div className="bg-[#f4ede2]/70 border border-[#e5dac9] rounded-2xl p-6 text-center text-xs text-[#6b5144]">
+                All caught up! No pending time-off requests.
+              </div>
+            ) : (
+              pending.map((req) => (
+                <div key={req.id} className="bg-white rounded-2xl border border-[#c4883e]/50 p-4 shadow-sm space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="font-cinzel text-base font-semibold text-[#2c1810]">{req.crewName}</p>
+                      <p className="text-xs font-semibold text-[#8f5f24] mt-0.5">
+                        {req.startDate === req.endDate
+                          ? formatDisplayDate(req.startDate)
+                          : `${formatShortDate(req.startDate)} – ${formatDisplayDate(req.endDate)}`}{" "}
+                        • {formatTimeWindow(req)}
+                      </p>
+                    </div>
+                    <StatusPill status={req.status} />
+                  </div>
+                  <p className="text-xs text-[#4a3225] bg-[#faf6f0] p-3 rounded-xl border border-[#e5dac9]">
+                    “{req.reason}”
+                  </p>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <button
+                      onClick={() => onDecision(req.id, "approved")}
+                      className="py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition"
+                    >
+                      <Icon name="check" className="w-4 h-4" />
+                      <span>Approve</span>
+                    </button>
+                    <button
+                      onClick={() => onDecision(req.id, "denied")}
+                      className="py-2.5 rounded-xl bg-white hover:bg-red-50 text-red-700 border border-red-300 font-bold text-xs flex items-center justify-center gap-1.5 transition"
+                    >
+                      <Icon name="x" className="w-4 h-4" />
+                      <span>Deny</span>
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          {past.length > 0 && (
+            <div className="space-y-2.5 pt-2">
+              <h3 className="font-cinzel text-sm font-semibold uppercase tracking-wider text-[#6b5144]">
+                Reviewed History
+              </h3>
+              {past.map((req) => (
+                <div key={req.id} className="bg-white/80 rounded-2xl border border-[#e5dac9] p-3.5 flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-bold text-[#2c1810]">
+                      {req.crewName} •{" "}
+                      <span className="font-normal text-[#6b5144]">
+                        {req.startDate === req.endDate
+                          ? formatDisplayDate(req.startDate)
+                          : `${formatShortDate(req.startDate)} – ${formatDisplayDate(req.endDate)}`}{" "}
+                        ({formatTimeWindow(req)})
+                      </span>
+                    </p>
+                    <p className="text-[11px] text-[#6b5144] mt-0.5">{req.reason}</p>
+                  </div>
+                  <StatusPill status={req.status} />
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function OwnerCalendarView({ jobs, timeOffList, crewRoster }) {
+      const [cursor, setCursor] = useState(() => {
+        const now = new Date();
+        return new Date(now.getFullYear(), now.getMonth(), 1);
+      });
+      const [selectedDay, setSelectedDay] = useState(todayISO());
+
+      const year = cursor.getFullYear();
+      const month = cursor.getMonth();
+      const monthName = cursor.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+
+      const firstWeekday = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+      const cells = [];
+      for (let i = 0; i < firstWeekday; i++) cells.push(null);
+      for (let d = 1; d <= daysInMonth; d++) {
+        const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+        cells.push(iso);
+      }
+
+      const getOffOnDate = (iso) => {
+        const oneTime = timeOffList
+          .filter((r) => r.status !== "denied" && iso >= r.startDate && iso <= r.endDate)
+          .map((r) => ({
+            id: r.id,
+            crewName: r.crewName,
+            windowText: formatTimeWindow(r),
+            status: r.status
+          }));
+
+        const [y, m, d] = iso.split("-").map(Number);
+        const dow = new Date(y, m - 1, d).getDay();
+        const recurring = [];
+        crewRoster.forEach((member) => {
+          const match = (member.recurringOffDays || []).find((r) => r.dayOfWeek === dow);
+          if (match) {
+            recurring.push({
+              id: `rec-${member.uid}-${dow}`,
+              crewName: member.name,
+              windowText: formatTimeWindow(match),
+              status: "recurring"
+            });
+          }
+        });
+
+        return [...oneTime, ...recurring];
+      };
+
+      const getJobsOnDate = (iso) =>
+        jobs.filter((j) => getJobWorkingDates(j).includes(iso));
+
+      const selectedOff = getOffOnDate(selectedDay);
+      const selectedJobs = getJobsOnDate(selectedDay);
+
+      return (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="font-cinzel text-xl font-semibold tracking-wide text-[#2c1810]">Who's Off Calendar</h2>
+              <p className="text-xs text-[#6b5144]">Tap any date to inspect scheduled jobs & crew off days</p>
+            </div>
+            <div className="flex items-center gap-1 bg-[#f4ede2] p-1 rounded-xl border border-[#e5dac9]">
+              <button
+                onClick={() => setCursor(new Date(year, month - 1, 1))}
+                className="p-1.5 rounded-lg hover:bg-white text-[#2c1810]"
+              >
+                <Icon name="chevron-left" className="w-4 h-4" />
+              </button>
+              <span className="text-xs font-bold px-2 min-w-[115px] text-center">{monthName}</span>
+              <button
+                onClick={() => setCursor(new Date(year, month + 1, 1))}
+                className="p-1.5 rounded-lg hover:bg-white text-[#2c1810]"
+              >
+                <Icon name="chevron-right" className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl border border-[#e5dac9] p-3 shadow-sm">
+            <div className="grid grid-cols-7 text-center text-[10px] font-bold uppercase tracking-wider text-[#6b5144] pb-2">
+              {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((w) => (
+                <div key={w}>{w}</div>
+              ))}
+            </div>
+            <div className="grid grid-cols-7 gap-1">
+              {cells.map((iso, idx) => {
+                if (!iso) return <div key={`empty-${idx}`} className="h-12" />;
+                const offs = getOffOnDate(iso);
+                const dayJobs = getJobsOnDate(iso);
+                const isSelected = iso === selectedDay;
+                const isToday = iso === todayISO();
+
+                return (
+                  <button
+                    key={iso}
+                    onClick={() => setSelectedDay(iso)}
+                    className={`h-12 rounded-xl border flex flex-col items-center justify-between p-1 transition ${
+                      isSelected
+                        ? "bg-[#2c1810] text-[#faf6f0] border-[#2c1810] shadow"
+                        : isToday
+                        ? "bg-[#f4ede2] border-[#c4883e] text-[#2c1810]"
+                        : "bg-[#faf6f0]/60 border-[#efe5d6] text-[#2c1810] hover:border-[#c4883e]"
+                    }`}
+                  >
+                    <span className="text-xs font-semibold">{Number(iso.split("-")[2])}</span>
+                    <div className="flex items-center gap-1">
+                      {offs.length > 0 && <span className="w-1.5 h-1.5 rounded-full bg-red-500" title="Crew Off" />}
+                      {dayJobs.length > 0 && <span className="w-1.5 h-1.5 rounded-full bg-[#c4883e]" title="Scheduled Job" />}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex items-center justify-center gap-4 mt-3 pt-2 border-t border-[#f0e6d8] text-[10px] text-[#6b5144]">
+              <span className="flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-red-500" /> Crew Time Off / Recurring Off
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-[#c4883e]" /> Scheduled Job
+              </span>
+            </div>
+          </div>
+
+          <div className="bg-[#f4ede2] rounded-2xl border border-[#e5dac9] p-4 space-y-3">
+            <h3 className="font-cinzel text-sm font-semibold text-[#2c1810]">{formatDisplayDate(selectedDay)}</h3>
+
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[#6b5144] mb-1.5">
+                Crew Off ({selectedOff.length})
+              </p>
+              {selectedOff.length === 0 ? (
+                <p className="text-xs text-[#5c3d2e]">All crew members available on this date.</p>
+              ) : (
+                <div className="space-y-1.5">
+                  {selectedOff.map((o) => (
+                    <div key={o.id} className="bg-white rounded-xl px-3 py-2 border border-[#e5dac9] flex items-center justify-between text-xs">
+                      <span className="font-bold text-[#2c1810]">{o.crewName}</span>
+                      <span className="text-[11px] font-semibold text-[#8f5f24]">
+                        {o.windowText} ({o.status === "recurring" ? "Weekly" : o.status})
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[#6b5144] mb-1.5">
+                Scheduled Jobs ({selectedJobs.length})
+              </p>
+              {selectedJobs.length === 0 ? (
+                <p className="text-xs text-[#5c3d2e]">No jobs scheduled on this date.</p>
+              ) : (
+                <div className="space-y-1.5">
+                  {selectedJobs.map((j) => {
+                    const wDates = getJobWorkingDates(j);
+                    const dayNum = wDates.indexOf(selectedDay) + 1;
+                    return (
+                      <div key={j.id} className="bg-white rounded-xl px-3 py-2 border border-[#e5dac9] text-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="font-bold text-[#2c1810]">{j.title}</p>
+                          {wDates.length > 1 && (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#2c1810] text-[#f3c78b] shrink-0">
+                              Day {dayNum} of {wDates.length}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-[#6b5144]">
+                          {formatTime12(j.startTime)} – {formatTime12(j.endTime)} • {j.address}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function OwnerCrewRosterView({ crewRoster, jobs }) {
+      return (
+        <div className="space-y-4">
+          <div>
+            <h2 className="font-cinzel text-xl font-semibold tracking-wide text-[#2c1810]">Crew Roster</h2>
+            <p className="text-xs text-[#6b5144]">
+              Private directory — only you can view crew contact details
+            </p>
+          </div>
+
+          {crewRoster.length === 0 ? (
+            <div className="bg-[#f4ede2]/70 border border-[#e5dac9] rounded-2xl p-8 text-center text-xs text-[#6b5144]">
+              Share your live app link with your team so they can create their Crew Member logins.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {crewRoster.map((member) => {
+                const assignedCount = jobs.filter((j) => (j.assignedCrewIds || []).includes(member.uid)).length;
+                return (
+                  <div key={member.uid} className="bg-white rounded-2xl border border-[#e5dac9] p-4 flex items-center justify-between gap-3">
+                    <div>
+                      <p className="font-cinzel text-base font-semibold text-[#2c1810]">{member.name}</p>
+                      <p className="text-xs text-[#6b5144]">{member.email}</p>
+                      {member.phone && <p className="text-xs text-[#8f5f24] font-medium mt-0.5">{member.phone}</p>}
+                    </div>
+                    <span className="text-[11px] font-semibold px-3 py-1 rounded-full bg-[#f4ede2] text-[#2c1810] border border-[#e5dac9]">
+                      {assignedCount} {assignedCount === 1 ? "Job" : "Jobs"}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function StatusPill({ status }) {
+      const styles =
+        status === "approved"
+          ? "bg-emerald-100 text-emerald-800 border-emerald-200"
+          : status === "denied"
+          ? "bg-red-100 text-red-800 border-red-200"
+          : "bg-amber-100 text-amber-800 border-amber-200";
+      return (
+        <span className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border shrink-0 ${styles}`}>
+          {status}
+        </span>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+  </script>
+</body>
+</html>
