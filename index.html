@@ -193,6 +193,16 @@
       return list.length > 0 ? list : ["Home Organizing"];
     }
 
+    function getJobCapacityStats(job) {
+      const maxWorkers = typeof job.maxWorkers === "number" && job.maxWorkers > 0 ? job.maxWorkers : null;
+      const assigned = job.assignedCrewIds || [];
+      const responses = job.responses || {};
+      const acceptedCount = assigned.filter((uid) => responses[uid] === "accepted").length;
+      const isFull = maxWorkers !== null && acceptedCount >= maxWorkers;
+      const spotsLeft = maxWorkers !== null ? Math.max(0, maxWorkers - acceptedCount) : null;
+      return { maxWorkers, acceptedCount, isFull, spotsLeft };
+    }
+
     function formatDisplayDate(iso) {
       if (!iso) return "";
       const [y, m, d] = iso.split("-").map(Number);
@@ -299,6 +309,7 @@
             title: "Cherokee Triangle Pantry & Kitchen Shift",
             categories: ["Home Organizing", "Deep Cleaning"],
             customCategory: "",
+            maxWorkers: 2,
             date: t0,
             endDate: t0,
             workingDates: [t0],
@@ -320,6 +331,7 @@
             title: "St. Matthews Whole-Home Move Unpack",
             categories: ["Move Packing & Unpacking", "Home Organizing", "Interior Styling"],
             customCategory: "",
+            maxWorkers: 1,
             date: t2,
             endDate: t8,
             workingDates: [t2, t3, t5, t8],
@@ -341,6 +353,7 @@
             title: "Highlands Mudroom Carpentry & Entry Styling",
             categories: ["Carpentry & Custom Install", "Interior Styling"],
             customCategory: "Custom Bench Build",
+            maxWorkers: null,
             date: t5,
             endDate: t5,
             workingDates: [t5],
@@ -455,6 +468,27 @@
             </span>
           ))}
         </div>
+      );
+    }
+
+    function CapacityBadge({ job }) {
+      const { maxWorkers, acceptedCount, isFull, spotsLeft } = getJobCapacityStats(job);
+      if (maxWorkers === null) return null;
+      return (
+        <span
+          className={`inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${
+            isFull
+              ? "bg-red-100 text-red-800 border-red-300"
+              : "bg-emerald-50 text-emerald-800 border-emerald-300"
+          }`}
+        >
+          <Icon name={isFull ? "lock" : "users"} className="w-3 h-3" />
+          <span>
+            {isFull
+              ? `Full (${acceptedCount}/${maxWorkers})`
+              : `${acceptedCount}/${maxWorkers} Spots • ${spotsLeft} Left`}
+          </span>
+        </span>
       );
     }
 
@@ -773,6 +807,14 @@
 
       const handleCrewJobResponse = async (job, status) => {
         const uid = userProfile.uid;
+        if (status === "accepted") {
+          const currentResp = (job.responses && job.responses[uid]) || "pending";
+          const { maxWorkers, acceptedCount } = getJobCapacityStats(job);
+          if (currentResp !== "accepted" && maxWorkers !== null && acceptedCount >= maxWorkers) {
+            showToast("All spots on this job are already filled.");
+            return;
+          }
+        }
         const nextResponses = { ...(job.responses || {}), [uid]: status };
         if (sandboxMode) {
           setSandboxData((prev) => ({
@@ -784,6 +826,31 @@
         }
         await fb.updateDoc(fb.doc(fb.db, "jobs", job.id), { responses: nextResponses, updatedAt: Date.now() });
         showToast(status === "accepted" ? "Marked: I can work it" : "Marked: I can't work it");
+      };
+
+      const handleOwnerUpdateRoster = async (job, nextCrewIds, nextResponses, nextMaxWorkers) => {
+        const patch = {
+          assignedCrewIds: nextCrewIds,
+          responses: nextResponses,
+          maxWorkers: nextMaxWorkers,
+          updatedAt: Date.now()
+        };
+        if (sandboxMode) {
+          setSandboxData((prev) => ({
+            ...prev,
+            jobs: prev.jobs.map((j) => (j.id === job.id ? { ...j, ...patch } : j))
+          }));
+          showToast("Job roster & spots updated");
+          return;
+        }
+        await fb.updateDoc(fb.doc(fb.db, "jobs", job.id), patch);
+        const relatedUpdates = jobUpdates.filter((u) => u.jobId === job.id);
+        for (const upd of relatedUpdates) {
+          await fb.updateDoc(fb.doc(fb.db, "jobUpdates", upd.id), {
+            assignedCrewIds: nextCrewIds
+          });
+        }
+        showToast("Job roster & spots updated");
       };
 
       const handleClockIn = async ({ jobId, jobTitle, beforePhoto }) => {
@@ -1033,6 +1100,7 @@
                     timeOffList={timeOffList}
                     onSaveJob={handleSaveJob}
                     onDeleteJob={handleDeleteJob}
+                    onUpdateRoster={handleOwnerUpdateRoster}
                   />
                 )}
                 {activeTab === "board" && (
@@ -1335,7 +1403,6 @@
                 </button>
               </form>
             </div>
-
           </div>
 
           <footer className="text-center text-[11px] text-[#e5dac9]/60 mt-6">
@@ -1398,6 +1465,8 @@
                 const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(job.address || "")}`;
                 const isMultiDay = job.endDate && job.endDate > job.date;
                 const wDates = getJobWorkingDates(job);
+                const { isFull } = getJobCapacityStats(job);
+                const lockedOut = isFull && myStatus !== "accepted";
 
                 return (
                   <article key={job.id} className="bg-white rounded-2xl border border-[#e5dac9] shadow-sm overflow-hidden">
@@ -1409,6 +1478,7 @@
                             Multi-Day
                           </span>
                         )}
+                        <CapacityBadge job={job} />
                       </div>
                       <span className="text-xs font-semibold text-[#2c1810] flex items-center gap-1">
                         <Icon name="calendar" className="w-3.5 h-3.5 text-[#c4883e]" />
@@ -1488,7 +1558,7 @@
                       )}
 
                       <div className="pt-2 border-t border-[#f0e6d8] space-y-2.5">
-                        <div className="flex items-center justify-between">
+                        <div className="flex items-center justify-between gap-2">
                           <span className="text-[11px] font-semibold uppercase tracking-wider text-[#6b5144]">
                             Your Shift Status:
                           </span>
@@ -1498,24 +1568,42 @@
                                 ? "bg-emerald-100 text-emerald-800"
                                 : myStatus === "declined"
                                 ? "bg-red-100 text-red-800"
+                                : lockedOut
+                                ? "bg-stone-200 text-stone-700"
                                 : "bg-amber-100 text-amber-800"
                             }`}
                           >
-                            {myStatus === "accepted" ? "Confirmed: Working" : myStatus === "declined" ? "Declined" : "Awaiting Response"}
+                            {myStatus === "accepted"
+                              ? "Confirmed: Working"
+                              : myStatus === "declined"
+                              ? "Declined"
+                              : lockedOut
+                              ? "Job Full — All Spots Claimed"
+                              : "Awaiting Response"}
                           </span>
                         </div>
 
+                        {lockedOut && (
+                          <div className="bg-red-50 border border-red-200 rounded-xl px-3 py-2 text-xs text-red-800 flex items-center gap-2">
+                            <Icon name="lock" className="w-3.5 h-3.5 shrink-0 text-red-600" />
+                            <span>All worker spots on this shift have been claimed.</span>
+                          </div>
+                        )}
+
                         <div className="grid grid-cols-2 gap-2.5">
                           <button
+                            disabled={lockedOut}
                             onClick={() => onRespond(job, "accepted")}
                             className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border transition ${
                               myStatus === "accepted"
                                 ? "bg-emerald-700 text-white border-emerald-700 shadow-sm"
+                                : lockedOut
+                                ? "bg-stone-100 text-stone-400 border-stone-200 cursor-not-allowed"
                                 : "bg-white text-emerald-800 border-emerald-300 hover:bg-emerald-50"
                             }`}
                           >
-                            <Icon name="check-circle-2" className="w-4 h-4" />
-                            <span>I can work it</span>
+                            <Icon name={lockedOut ? "lock" : "check-circle-2"} className="w-4 h-4" />
+                            <span>{lockedOut ? "Job Full" : "I can work it"}</span>
                           </button>
 
                           <button
@@ -1667,6 +1755,7 @@
                               Multi-Day ({workingDates.length} Work Days)
                             </span>
                           )}
+                          <CapacityBadge job={activeJob} />
                         </div>
                         <p className="text-xs font-bold text-[#8f5f24] mb-0.5 flex items-center gap-1">
                           <Icon name="calendar" className="w-3.5 h-3.5 text-[#c4883e]" />
@@ -2629,9 +2718,10 @@
       );
     }
 
-    function OwnerJobsView({ jobs, crewRoster, timeOffList, onSaveJob, onDeleteJob }) {
+    function OwnerJobsView({ jobs, crewRoster, timeOffList, onSaveJob, onDeleteJob, onUpdateRoster }) {
       const [editingJob, setEditingJob] = useState(null);
       const [showModal, setShowModal] = useState(false);
+      const [managingRosterJobId, setManagingRosterJobId] = useState(null);
 
       const crewMap = useMemo(() => {
         const m = {};
@@ -2647,6 +2737,38 @@
       const openEdit = (job) => {
         setEditingJob(job);
         setShowModal(true);
+      };
+
+      const handleQuickRemoveCrew = async (job, uid) => {
+        const nextIds = (job.assignedCrewIds || []).filter((id) => id !== uid);
+        const nextResp = { ...(job.responses || {}) };
+        delete nextResp[uid];
+        await onUpdateRoster(job, nextIds, nextResp, job.maxWorkers ?? null);
+      };
+
+      const handleQuickAddCrew = async (job, uid, markAccepted = false) => {
+        const currentIds = job.assignedCrewIds || [];
+        if (currentIds.includes(uid)) return;
+        const { maxWorkers, acceptedCount } = getJobCapacityStats(job);
+        if (markAccepted && maxWorkers !== null && acceptedCount >= maxWorkers) return;
+        const nextIds = [...currentIds, uid];
+        const nextResp = { ...(job.responses || {}), [uid]: markAccepted ? "accepted" : "pending" };
+        await onUpdateRoster(job, nextIds, nextResp, job.maxWorkers ?? null);
+      };
+
+      const handleQuickToggleCrewStatus = async (job, uid) => {
+        const current = (job.responses && job.responses[uid]) || "pending";
+        const { maxWorkers, acceptedCount } = getJobCapacityStats(job);
+        if (current !== "accepted" && maxWorkers !== null && acceptedCount >= maxWorkers) return;
+        const nextStatus = current === "accepted" ? "pending" : "accepted";
+        const nextResp = { ...(job.responses || {}), [uid]: nextStatus };
+        await onUpdateRoster(job, job.assignedCrewIds || [], nextResp, job.maxWorkers ?? null);
+      };
+
+      const handleQuickAdjustLimit = async (job, nextLimit) => {
+        const { acceptedCount } = getJobCapacityStats(job);
+        if (nextLimit !== null && nextLimit < acceptedCount) return;
+        await onUpdateRoster(job, job.assignedCrewIds || [], job.responses || {}, nextLimit);
       };
 
       return (
@@ -2679,6 +2801,9 @@
               {jobs.map((job) => {
                 const isMultiDay = job.endDate && job.endDate > job.date;
                 const wDates = getJobWorkingDates(job);
+                const { maxWorkers, acceptedCount, isFull } = getJobCapacityStats(job);
+                const isRosterDrawerOpen = managingRosterJobId === job.id;
+                const unassignedCrew = crewRoster.filter((c) => !(job.assignedCrewIds || []).includes(c.uid));
 
                 return (
                   <article key={job.id} className="bg-white rounded-2xl border border-[#e5dac9] shadow-sm overflow-hidden">
@@ -2690,6 +2815,7 @@
                             Multi-Day
                           </span>
                         )}
+                        <CapacityBadge job={job} />
                       </div>
                       <div className="flex items-center gap-1">
                         <button
@@ -2733,12 +2859,25 @@
                         </div>
                       )}
 
-                      <div className="pt-2 border-t border-[#f0e6d8]">
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-[#6b5144] mb-2">
-                          Assigned Crew & Confirmations ({(job.assignedCrewIds || []).length})
-                        </p>
+                      <div className="pt-2 border-t border-[#f0e6d8] space-y-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-[#6b5144]">
+                            {maxWorkers !== null
+                              ? `Spots Confirmed: ${acceptedCount} / ${maxWorkers} (${(job.assignedCrewIds || []).length} Invited)`
+                              : `Assigned Crew & Confirmations (${(job.assignedCrewIds || []).length})`}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => setManagingRosterJobId(isRosterDrawerOpen ? null : job.id)}
+                            className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-[#f4ede2] hover:bg-[#e5dac9] text-[#2c1810] flex items-center gap-1 transition"
+                          >
+                            <Icon name="user-plus" className="w-3 h-3 text-[#c4883e]" />
+                            <span>{isRosterDrawerOpen ? "Done" : "Manage Crew & Limit"}</span>
+                          </button>
+                        </div>
+
                         {(job.assignedCrewIds || []).length === 0 ? (
-                          <p className="text-xs italic text-[#8a7060]">No crew assigned yet — tap pencil to assign.</p>
+                          <p className="text-xs italic text-[#8a7060]">No crew assigned yet — tap "Manage Crew & Limit" to add workers.</p>
                         ) : (
                           <div className="flex flex-wrap gap-2">
                             {(job.assignedCrewIds || []).map((uid) => {
@@ -2750,20 +2889,112 @@
                                   className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border bg-[#faf6f0] border-[#e5dac9]"
                                 >
                                   <span className="font-semibold text-[#2c1810]">{member ? member.name : "Crew Member"}</span>
-                                  <span
-                                    className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full ${
+                                  <button
+                                    type="button"
+                                    onClick={() => handleQuickToggleCrewStatus(job, uid)}
+                                    title="Tap to toggle Working / Pending"
+                                    className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full transition ${
                                       resp === "accepted"
-                                        ? "bg-emerald-100 text-emerald-800"
+                                        ? "bg-emerald-100 text-emerald-800 hover:bg-emerald-200"
                                         : resp === "declined"
-                                        ? "bg-red-100 text-red-800"
-                                        : "bg-amber-100 text-amber-800"
+                                        ? "bg-red-100 text-red-800 hover:bg-red-200"
+                                        : "bg-amber-100 text-amber-800 hover:bg-amber-200"
                                     }`}
                                   >
                                     {resp === "accepted" ? "Working" : resp === "declined" ? "Can't" : "Pending"}
-                                  </span>
+                                  </button>
+                                  {isRosterDrawerOpen && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleQuickRemoveCrew(job, uid)}
+                                      title="Remove from job"
+                                      className="ml-0.5 text-red-600 hover:text-red-800"
+                                    >
+                                      <Icon name="x" className="w-3.5 h-3.5" />
+                                    </button>
+                                  )}
                                 </div>
                               );
                             })}
+                          </div>
+                        )}
+
+                        {isRosterDrawerOpen && (
+                          <div className="bg-[#faf6f0] rounded-xl p-3 border border-[#c4883e]/40 space-y-3 mt-2">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div>
+                                <p className="text-[10px] font-bold uppercase tracking-wider text-[#2c1810]">
+                                  Worker Spots Limit
+                                </p>
+                                <p className="text-[10px] text-[#6b5144]">
+                                  Locks sign-ups automatically once filled
+                                </p>
+                              </div>
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  disabled={maxWorkers === null || maxWorkers <= Math.max(1, acceptedCount)}
+                                  onClick={() => handleQuickAdjustLimit(job, (maxWorkers || 1) - 1)}
+                                  className="w-7 h-7 rounded-lg bg-white border border-[#dccdb8] font-bold text-xs disabled:opacity-40"
+                                >
+                                  −
+                                </button>
+                                <span className="text-xs font-bold px-2 min-w-[72px] text-center">
+                                  {maxWorkers === null ? "Unlimited" : `${maxWorkers} Spot${maxWorkers === 1 ? "" : "s"}`}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleQuickAdjustLimit(job, maxWorkers === null ? Math.max(1, acceptedCount) : maxWorkers + 1)}
+                                  className="w-7 h-7 rounded-lg bg-white border border-[#dccdb8] font-bold text-xs"
+                                >
+                                  +
+                                </button>
+                                {maxWorkers !== null && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleQuickAdjustLimit(job, null)}
+                                    className="text-[10px] font-semibold px-2 py-1 rounded-lg bg-white border border-[#dccdb8] text-[#6b5144] hover:border-[#c4883e]"
+                                  >
+                                    No Limit
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+
+                            {unassignedCrew.length > 0 && (
+                              <div className="pt-2 border-t border-[#e5dac9] space-y-1.5">
+                                <p className="text-[10px] font-bold uppercase tracking-wider text-[#6b5144]">
+                                  Add Crew Member to Job
+                                </p>
+                                <div className="space-y-1.5">
+                                  {unassignedCrew.map((member) => (
+                                    <div
+                                      key={member.uid}
+                                      className="bg-white px-3 py-2 rounded-xl border border-[#e5dac9] flex items-center justify-between gap-2 text-xs"
+                                    >
+                                      <span className="font-semibold text-[#2c1810]">{member.name}</span>
+                                      <div className="flex items-center gap-1.5">
+                                        <button
+                                          type="button"
+                                          onClick={() => handleQuickAddCrew(job, member.uid, false)}
+                                          className="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-[#f4ede2] hover:bg-[#e5dac9] text-[#2c1810]"
+                                        >
+                                          + Invite
+                                        </button>
+                                        <button
+                                          type="button"
+                                          disabled={isFull}
+                                          onClick={() => handleQuickAddCrew(job, member.uid, true)}
+                                          className="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-[#2c1810] text-[#faf6f0] disabled:opacity-40"
+                                        >
+                                          + Confirm Spot
+                                        </button>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
                           </div>
                         )}
                       </div>
@@ -2808,6 +3039,13 @@
         return "";
       });
 
+      const [hasWorkerLimit, setHasWorkerLimit] = useState(() =>
+        typeof job?.maxWorkers === "number" && job.maxWorkers > 0
+      );
+      const [maxWorkers, setMaxWorkers] = useState(() =>
+        typeof job?.maxWorkers === "number" && job.maxWorkers > 0 ? job.maxWorkers : 2
+      );
+
       const [date, setDate] = useState(job?.date || addDaysISO(todayISO(), 1));
       const [endDate, setEndDate] = useState(job?.endDate || job?.date || addDaysISO(todayISO(), 1));
       const [workingDates, setWorkingDates] = useState(() =>
@@ -2821,10 +3059,18 @@
       const [tasksText, setTasksText] = useState((job?.tasks || []).join("\n"));
       const [notes, setNotes] = useState(job?.notes || "");
       const [assignedCrewIds, setAssignedCrewIds] = useState(job?.assignedCrewIds || []);
+      const [crewResponses, setCrewResponses] = useState(() => ({ ...(job?.responses || {}) }));
       const [saving, setSaving] = useState(false);
 
       const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, endDate]);
       const isMultiDay = spanDates.length > 1;
+
+      const acceptedCount = useMemo(
+        () => assignedCrewIds.filter((uid) => crewResponses[uid] === "accepted").length,
+        [assignedCrewIds, crewResponses]
+      );
+
+      const effectiveLimit = hasWorkerLimit ? Math.max(1, Number(maxWorkers) || 1) : null;
 
       const handleStartDateChange = (newStart) => {
         const nextEnd = endDate < newStart ? newStart : endDate;
@@ -2874,7 +3120,26 @@
       };
 
       const toggleCrew = (uid) => {
-        setAssignedCrewIds((prev) => (prev.includes(uid) ? prev.filter((id) => id !== uid) : [...prev, uid]));
+        setAssignedCrewIds((prev) => {
+          if (prev.includes(uid)) {
+            setCrewResponses((r) => {
+              const copy = { ...r };
+              delete copy[uid];
+              return copy;
+            });
+            return prev.filter((id) => id !== uid);
+          }
+          setCrewResponses((r) => ({ ...r, [uid]: r[uid] || "pending" }));
+          return [...prev, uid];
+        });
+      };
+
+      const setMemberStatus = (uid, nextStatus) => {
+        if (nextStatus === "accepted" && effectiveLimit !== null) {
+          const current = crewResponses[uid] || "pending";
+          if (current !== "accepted" && acceptedCount >= effectiveLimit) return;
+        }
+        setCrewResponses((prev) => ({ ...prev, [uid]: nextStatus }));
       };
 
       const getConflictInfo = (member) => {
@@ -2915,11 +3180,12 @@
           .filter((d) => d >= date && d <= finalEnd)
           .sort();
 
+        const finalLimit = hasWorkerLimit ? Math.max(1, Number(maxWorkers) || 1, acceptedCount) : null;
+
         setSaving(true);
-        const existingResponses = job?.responses || {};
         const nextResponses = {};
         assignedCrewIds.forEach((uid) => {
-          nextResponses[uid] = existingResponses[uid] || "pending";
+          nextResponses[uid] = crewResponses[uid] || "pending";
         });
 
         await onSave({
@@ -2927,6 +3193,7 @@
           category: finalCategories[0] || cleanCustom || "Home Organizing",
           categories: finalCategories,
           customCategory: cleanCustom,
+          maxWorkers: finalLimit,
           date,
           endDate: finalEnd,
           workingDates: finalWorkingDates,
@@ -3015,6 +3282,75 @@
                       placeholder="Type custom service (e.g., Estate Sale Prep, Garage Haul-Out)..."
                       className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#c4883e] text-xs focus:outline-none"
                     />
+                  </div>
+                )}
+              </div>
+
+              <div className="bg-[#f4ede2] p-3.5 rounded-xl border border-[#c4883e]/40 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#2c1810]">
+                      Crew Spots Needed (Quantity Limit)
+                    </p>
+                    <p className="text-[10px] text-[#6b5144]">
+                      Once this many workers accept, the job locks as full
+                    </p>
+                  </div>
+                  <div className="flex bg-white p-0.5 rounded-lg border border-[#dccdb8]">
+                    <button
+                      type="button"
+                      onClick={() => setHasWorkerLimit(true)}
+                      className={`px-2.5 py-1 rounded-md text-[10px] font-bold transition ${
+                        hasWorkerLimit ? "bg-[#2c1810] text-[#faf6f0]" : "text-[#6b5144]"
+                      }`}
+                    >
+                      Limited
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setHasWorkerLimit(false)}
+                      className={`px-2.5 py-1 rounded-md text-[10px] font-bold transition ${
+                        !hasWorkerLimit ? "bg-[#2c1810] text-[#faf6f0]" : "text-[#6b5144]"
+                      }`}
+                    >
+                      Unlimited
+                    </button>
+                  </div>
+                </div>
+
+                {hasWorkerLimit && (
+                  <div className="flex items-center justify-between bg-white px-3 py-2 rounded-xl border border-[#dccdb8]">
+                    <span className="text-xs font-semibold text-[#2c1810]">
+                      Max Workers Allowed ({acceptedCount} confirmed so far)
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={maxWorkers <= Math.max(1, acceptedCount)}
+                        onClick={() => setMaxWorkers((w) => Math.max(1, acceptedCount, w - 1))}
+                        className="w-7 h-7 rounded-lg bg-[#faf6f0] border border-[#dccdb8] font-bold text-xs disabled:opacity-40"
+                      >
+                        −
+                      </button>
+                      <input
+                        type="number"
+                        min={Math.max(1, acceptedCount)}
+                        max={50}
+                        value={maxWorkers}
+                        onChange={(e) => {
+                          const val = parseInt(e.target.value, 10);
+                          if (!isNaN(val)) setMaxWorkers(Math.max(1, acceptedCount, val));
+                        }}
+                        className="w-12 text-center font-bold text-xs py-1 rounded-lg border border-[#dccdb8] bg-[#faf6f0]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setMaxWorkers((w) => w + 1)}
+                        className="w-7 h-7 rounded-lg bg-[#faf6f0] border border-[#dccdb8] font-bold text-xs"
+                      >
+                        +
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>
@@ -3178,9 +3514,16 @@
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1.5">
-                  Assign Crew Members
-                </label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e]">
+                    Invite / Assign Crew Members
+                  </label>
+                  {effectiveLimit !== null && (
+                    <span className="text-[10px] font-bold text-[#8f5f24]">
+                      {acceptedCount} / {effectiveLimit} Spots Confirmed
+                    </span>
+                  )}
+                </div>
                 {crewRoster.length === 0 ? (
                   <p className="text-xs italic text-[#6b5144] bg-[#f4ede2] p-3 rounded-xl">
                     No crew accounts registered yet. Once crew members create their accounts, they appear here.
@@ -3190,34 +3533,72 @@
                     {crewRoster.map((member) => {
                       const selected = assignedCrewIds.includes(member.uid);
                       const conflict = getConflictInfo(member);
+                      const status = crewResponses[member.uid] || "pending";
+                      const canConfirmMore = effectiveLimit === null || acceptedCount < effectiveLimit || status === "accepted";
+
                       return (
-                        <button
+                        <div
                           key={member.uid}
-                          type="button"
-                          onClick={() => toggleCrew(member.uid)}
-                          className={`w-full p-3 rounded-xl border text-left flex items-center justify-between transition ${
+                          className={`w-full p-3 rounded-xl border transition ${
                             selected
                               ? "bg-[#2c1810] text-[#faf6f0] border-[#2c1810]"
                               : "bg-white text-[#2c1810] border-[#dccdb8]"
                           }`}
                         >
-                          <div>
-                            <p className="text-xs font-bold">{member.name}</p>
-                            {conflict && (
-                              <p className={`text-[10px] mt-0.5 flex items-center gap-1 ${selected ? "text-amber-300" : "text-amber-700"}`}>
-                                <Icon name="alert-triangle" className="w-3 h-3" />
-                                <span>{conflict}</span>
-                              </p>
-                            )}
-                          </div>
-                          <span
-                            className={`w-5 h-5 rounded-full flex items-center justify-center border ${
-                              selected ? "bg-[#c4883e] border-[#c4883e] text-[#2c1810]" : "border-[#dccdb8]"
-                            }`}
+                          <button
+                            type="button"
+                            onClick={() => toggleCrew(member.uid)}
+                            className="w-full text-left flex items-center justify-between"
                           >
-                            {selected && <Icon name="check" className="w-3.5 h-3.5" />}
-                          </span>
-                        </button>
+                            <div>
+                              <p className="text-xs font-bold">{member.name}</p>
+                              {conflict && (
+                                <p className={`text-[10px] mt-0.5 flex items-center gap-1 ${selected ? "text-amber-300" : "text-amber-700"}`}>
+                                  <Icon name="alert-triangle" className="w-3 h-3" />
+                                  <span>{conflict}</span>
+                                </p>
+                              )}
+                            </div>
+                            <span
+                              className={`w-5 h-5 rounded-full flex items-center justify-center border ${
+                                selected ? "bg-[#c4883e] border-[#c4883e] text-[#2c1810]" : "border-[#dccdb8]"
+                              }`}
+                            >
+                              {selected && <Icon name="check" className="w-3.5 h-3.5" />}
+                            </span>
+                          </button>
+
+                          {selected && (
+                            <div className="mt-2 pt-2 border-t border-[#c4883e]/30 flex items-center justify-between gap-2 text-[10px]">
+                              <span className="text-[#e5dac9]/80 uppercase tracking-wider">Spot Status:</span>
+                              <div className="flex gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => setMemberStatus(member.uid, "pending")}
+                                  className={`px-2 py-0.5 rounded-full font-bold ${
+                                    status === "pending"
+                                      ? "bg-amber-300 text-[#2c1810]"
+                                      : "bg-[#3e2318] text-[#e5dac9]"
+                                  }`}
+                                >
+                                  Open Invite
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={!canConfirmMore}
+                                  onClick={() => setMemberStatus(member.uid, "accepted")}
+                                  className={`px-2 py-0.5 rounded-full font-bold disabled:opacity-40 ${
+                                    status === "accepted"
+                                      ? "bg-emerald-400 text-[#2c1810]"
+                                      : "bg-[#3e2318] text-[#e5dac9]"
+                                  }`}
+                                >
+                                  Confirmed Spot
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
                       );
                     })}
                   </div>
