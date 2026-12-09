@@ -1,9 +1,10 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Space Shift Crew — Ready to Space Shift</title>
+  <title>Space Shift Crew</title>
   <meta name="theme-color" content="#2c1810" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -110,71 +111,6 @@
 
   <script type="text/babel">
     const { useState, useEffect, useMemo, useRef } = React;
-
-    /*
-    ============================================================================
-    FIRESTORE SECURITY RULES (Paste into Firebase Console -> Firestore -> Rules)
-    ============================================================================
-    rules_version = '2';
-    service cloud.firestore {
-      match /databases/{database}/documents {
-        function isSignedIn() {
-          return request.auth != null;
-        }
-        function userRole() {
-          return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
-        }
-        function isOwner() {
-          return isSignedIn() && userRole() == 'owner';
-        }
-
-        match /users/{userId} {
-          allow read: if isSignedIn() && (request.auth.uid == userId || isOwner());
-          allow create: if isSignedIn() && request.auth.uid == userId;
-          allow update: if isSignedIn() && (request.auth.uid == userId || isOwner());
-          allow delete: if isOwner();
-        }
-
-        match /jobs/{jobId} {
-          allow read: if isOwner() || (isSignedIn() && request.auth.uid in resource.data.assignedCrewIds);
-          allow create, delete: if isOwner();
-          allow update: if isOwner() || (
-            isSignedIn() &&
-            request.auth.uid in resource.data.assignedCrewIds &&
-            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['responses', 'siteNotes', 'updatedAt'])
-          );
-        }
-
-        match /timeOff/{reqId} {
-          allow read: if isOwner() || (isSignedIn() && resource.data.crewId == request.auth.uid);
-          allow create: if isSignedIn() && request.resource.data.crewId == request.auth.uid;
-          allow update, delete: if isOwner();
-        }
-
-        match /timeLogs/{logId} {
-          allow read: if isOwner() || (isSignedIn() && resource.data.crewId == request.auth.uid);
-          allow create: if isSignedIn() && request.resource.data.crewId == request.auth.uid;
-          allow update: if isOwner() || (isSignedIn() && resource.data.crewId == request.auth.uid);
-          allow delete: if isOwner();
-        }
-
-        match /jobUpdates/{updateId} {
-          allow read: if isOwner() || (
-            isSignedIn() && (
-              request.auth.uid in resource.data.get('assignedCrewIds', []) ||
-              request.auth.uid in get(/databases/$(database)/documents/jobs/$(resource.data.jobId)).data.assignedCrewIds
-            )
-          );
-          allow create: if isOwner() || (
-            isSignedIn() &&
-            request.auth.uid in get(/databases/$(database)/documents/jobs/$(request.resource.data.jobId)).data.assignedCrewIds &&
-            request.resource.data.authorId == request.auth.uid
-          );
-          allow update, delete: if isOwner() || (isSignedIn() && resource.data.authorId == request.auth.uid);
-        }
-      }
-    }
-    */
 
     const Icon = ({ name, className = "w-4 h-4" }) => {
       const ref = useRef(null);
@@ -968,7 +904,6 @@
         return (
           <AuthScreen
             onEmailAuth={handleEmailAuth}
-            onStartSandbox={startSandbox}
             authError={authError}
             clearError={() => setAuthError("")}
           />
@@ -1198,7 +1133,7 @@
       );
     }
 
-    function AuthScreen({ onEmailAuth, onStartSandbox, authError, clearError }) {
+    function AuthScreen({ onEmailAuth, authError, clearError }) {
       const [isSignUp, setIsSignUp] = useState(false);
       const [email, setEmail] = useState("");
       const [password, setPassword] = useState("");
@@ -1218,9 +1153,7 @@
         <div className="min-h-screen bg-[#2c1810] text-[#faf6f0] flex flex-col justify-between p-5 sm:p-8">
           <div className="max-w-md w-full mx-auto my-auto">
             <div className="text-center mb-7">
-              <p className="text-[11px] uppercase tracking-[0.28em] text-[#c4883e] font-semibold mb-1.5">
-                Ready to Space Shift
-              </p>
+              <DiamondDivider />
               <h1 className="font-cinzel text-3xl sm:text-4xl font-semibold tracking-[0.14em] uppercase text-[#faf6f0]">
                 Space Shift Crew
               </h1>
@@ -1364,36 +1297,10 @@
               </form>
             </div>
 
-            <div className="mt-6 bg-[#3e2318]/80 border border-[#c4883e]/30 rounded-2xl p-4 text-center">
-              <p className="text-[11px] uppercase tracking-[0.16em] text-[#e8b878] font-semibold mb-1.5">
-                ♦ Quick Preview Mode ♦
-              </p>
-              <p className="text-xs text-[#e5dac9]/80 mb-3">
-                Test the Owner or Crew experience right away with sample Louisville jobs:
-              </p>
-              <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => onStartSandbox("owner")}
-                  className="py-2.5 px-3 rounded-xl bg-[#c4883e] hover:bg-[#ad7430] text-[#2c1810] font-bold text-xs flex items-center justify-center gap-1.5 transition"
-                >
-                  <Icon name="shield-check" className="w-4 h-4" />
-                  <span>Preview as Owner</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onStartSandbox("crew")}
-                  className="py-2.5 px-3 rounded-xl bg-[#2c1810] hover:bg-black/40 text-[#faf6f0] border border-[#c4883e]/50 font-semibold text-xs flex items-center justify-center gap-1.5 transition"
-                >
-                  <Icon name="users" className="w-4 h-4" />
-                  <span>Preview as Crew</span>
-                </button>
-              </div>
-            </div>
           </div>
 
           <footer className="text-center text-[11px] text-[#e5dac9]/60 mt-6">
-            Ready to Space Shift • Interior Design, Organizing, Cleaning & Carpentry
+            Space Shift • Interior Design, Organizing, Cleaning & Carpentry
           </footer>
         </div>
       );
@@ -3650,3 +3557,4 @@
   </script>
 </body>
 </html>
+```
