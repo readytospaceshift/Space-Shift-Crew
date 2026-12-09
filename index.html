@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -469,6 +468,7 @@
       const [authLoading, setAuthLoading] = useState(true);
       const [authError, setAuthError] = useState("");
       const [toastMsg, setToastMsg] = useState("");
+      const [ownerCrewPreview, setOwnerCrewPreview] = useState(false);
 
       const [jobs, setJobs] = useState([]);
       const [timeOffList, setTimeOffList] = useState([]);
@@ -503,6 +503,7 @@
           setAuthUser(u);
           if (!u) {
             setUserProfile(null);
+            setOwnerCrewPreview(false);
             setAuthLoading(false);
             return;
           }
@@ -698,10 +699,21 @@
         if (sandboxMode) {
           setSandboxMode(null);
           setUserProfile(null);
+          setOwnerCrewPreview(false);
           return;
         }
         if (fb) await fb.signOut(fb.auth);
         setUserProfile(null);
+        setOwnerCrewPreview(false);
+      };
+
+      const toggleOwnerCrewPreview = () => {
+        const next = !ownerCrewPreview;
+        setOwnerCrewPreview(next);
+        if (next && (activeTab === "calendar" || activeTab === "crew")) {
+          setActiveTab("jobs");
+        }
+        showToast(next ? "Viewing app as Crew Member" : "Switched back to Owner Portal");
       };
 
       const handleSaveJob = async (jobPayload, existingId) => {
@@ -825,7 +837,7 @@
           assignedCrewIds: targetJob?.assignedCrewIds || [],
           authorId: userProfile.uid,
           authorName: firstName,
-          authorRole: userProfile.role,
+          authorRole: ownerCrewPreview ? "crew" : userProfile.role,
           type,
           text: text.trim(),
           photo: photo || "",
@@ -910,9 +922,16 @@
         );
       }
 
-      const isOwner = userProfile.role === "owner";
+      const isTrueOwner = userProfile.role === "owner";
+      const isOwner = isTrueOwner && !ownerCrewPreview;
       const pendingRequestsCount = timeOffList.filter((r) => r.status === "pending").length;
-      const activeShift = !isOwner ? timeLogs.find((l) => !l.clockOutAt) : null;
+      const crewTimeLogs = isTrueOwner
+        ? timeLogs.filter((l) => l.crewId === userProfile.uid)
+        : timeLogs;
+      const crewTimeOffList = isTrueOwner
+        ? timeOffList.filter((r) => r.crewId === userProfile.uid)
+        : timeOffList;
+      const activeShift = !isOwner ? crewTimeLogs.find((l) => !l.clockOutAt) : null;
 
       return (
         <div className="min-h-screen bg-[#faf6f0] text-[#2c1810] flex flex-col max-w-2xl mx-auto shadow-2xl border-x border-[#e5dac9]">
@@ -927,19 +946,28 @@
                 </div>
                 <div className="flex items-center gap-2 mt-0.5">
                   <span className="text-[10px] uppercase tracking-[0.18em] px-2 py-0.5 rounded-full bg-[#c4883e]/20 text-[#e8b878] border border-[#c4883e]/40 font-semibold">
-                    {isOwner ? "Owner Portal" : "Crew Member"}
+                    {isOwner ? "Owner Portal" : ownerCrewPreview ? "Crew View" : "Crew Member"}
                   </span>
                   <span className="text-xs text-[#e5dac9]/80 truncate">{userProfile.name}</span>
                 </div>
               </div>
 
               <div className="flex items-center gap-1.5 shrink-0">
-                {sandboxMode && (
+                {isTrueOwner && (
                   <button
-                    onClick={() => startSandbox(isOwner ? "crew" : "owner")}
+                    onClick={toggleOwnerCrewPreview}
+                    className="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-[#c4883e]/20 text-[#f3c78b] border border-[#c4883e]/45 hover:bg-[#c4883e]/30 transition flex items-center gap-1"
+                  >
+                    <Icon name={ownerCrewPreview ? "shield" : "eye"} className="w-3.5 h-3.5" />
+                    <span>{ownerCrewPreview ? "Owner View" : "Crew View"}</span>
+                  </button>
+                )}
+                {sandboxMode && !isTrueOwner && (
+                  <button
+                    onClick={() => startSandbox("owner")}
                     className="text-[11px] font-medium px-2.5 py-1.5 rounded-lg bg-[#c4883e]/20 text-[#f3c78b] border border-[#c4883e]/40 hover:bg-[#c4883e]/30 transition"
                   >
-                    Switch to {isOwner ? "Crew" : "Owner"}
+                    Switch to Owner
                   </button>
                 )}
                 <button
@@ -960,7 +988,18 @@
             </div>
           )}
 
-          {sandboxMode && (
+          {ownerCrewPreview && (
+            <div className="bg-[#f4ede2] border-b border-[#c4883e]/40 px-4 py-2 text-[11px] text-[#5c3d2e] flex items-center justify-between gap-2">
+              <span>
+                <strong>Crew View Mode:</strong> Previewing what your crew members see on their phones.
+              </span>
+              <button onClick={toggleOwnerCrewPreview} className="underline font-semibold text-[#9a6321] shrink-0">
+                Back to Owner
+              </button>
+            </div>
+          )}
+
+          {sandboxMode && !ownerCrewPreview && (
             <div className="bg-[#f4ede2] border-b border-[#e5dac9] px-4 py-2 text-[11px] text-[#5c3d2e] flex items-center justify-between gap-2">
               <span>
                 <strong>Preview Mode:</strong> Sample Louisville data. Use the top button to switch Owner/Crew views.
@@ -1056,7 +1095,7 @@
                 {activeTab === "clock" && (
                   <CrewTimeClockView
                     jobs={jobs}
-                    timeLogs={timeLogs}
+                    timeLogs={crewTimeLogs}
                     onClockIn={handleClockIn}
                     onClockOut={handleClockOut}
                     onOpenPhoto={setLightboxPhoto}
@@ -1064,7 +1103,7 @@
                 )}
                 {activeTab === "timeoff" && (
                   <CrewTimeOffView
-                    timeOffList={timeOffList}
+                    timeOffList={crewTimeOffList}
                     recurringOffDays={userProfile.recurringOffDays || []}
                     onSubmitRequest={handleRequestTimeOff}
                     onSaveRecurring={handleSaveRecurringOff}
@@ -3557,4 +3596,3 @@
   </script>
 </body>
 </html>
-```
