@@ -510,7 +510,7 @@
       const [jobUpdates, setJobUpdates] = useState([]);
 
       const [activeTab, setActiveTab] = useState("jobs");
-      const [lightboxPhoto, setLightboxPhoto] = useState(null);
+      const [lightboxPhoto, setLightboxPhoto] = useState(null); const [notifications, setNotifications] = useState([]); const [alertsOpen, setAlertsOpen] = useState(false);
 
       useEffect(() => {
         if (window.__FB__) {
@@ -524,7 +524,7 @@
 
       const showToast = (msg) => {
         setToastMsg(msg);
-        setTimeout(() => setToastMsg(""), 3500);
+        setTimeout(() => setToastMsg(""), 3500); }; const createNotification = async ({ audience, recipientUid = null, title, body, jobId = null, type }) => { const actorUid = (userProfile && userProfile.uid) || (authUser && authUser.uid) || null; if (!actorUid || sandboxMode || !fb) return; try { await fb.addDoc(fb.collection(fb.db, "notifications"), { audience, recipientUid, title, body, jobId, type, createdAt: Date.now(), readBy: [], authorId: actorUid, actorUid }); } catch (err) { console.error("Notification failed:", err); } };
       };
 
       useEffect(() => {
@@ -639,7 +639,7 @@
           (err) => console.error("TimeLogs listener:", err)
         );
 
-        let unsubRoster = () => {};
+        let unsubRoster = () => {}; let unsubNotifications = () => {}; const notifSeen = {}; const handleNotifSnap = (snap) => { snap.docs.forEach((d) => { notifSeen[d.id] = { id: d.id, ...d.data() }; }); const all = Object.values(notifSeen); all.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); setNotifications(all); }; const notifCollection = fb.collection(fb.db, "notifications"); const notifErr = (err) => console.error("Notifications listener:", err); if (isOwner) { unsubNotifications = fb.onSnapshot(notifCollection, handleNotifSnap, notifErr); } else { const unsubA = fb.onSnapshot(fb.query(notifCollection, fb.where("audience", "in", ["crew", "all"])), handleNotifSnap, notifErr); const unsubB = fb.onSnapshot(fb.query(notifCollection, fb.where("recipientUid", "==", authUser.uid)), handleNotifSnap, notifErr); unsubNotifications = () => { unsubA(); unsubB(); }; }
         if (isOwner) {
           unsubRoster = fb.onSnapshot(
             fb.query(fb.collection(fb.db, "users"), fb.where("role", "==", "crew")),
@@ -658,9 +658,9 @@
           unsubJobs();
           unsubTimeOff();
           unsubLogs();
-          unsubRoster();
+          unsubRoster(); unsubNotifications();
         };
-      }, [fb, authUser, userProfile?.role, sandboxMode, sandboxData]);
+      return () => { unsubJobs(); unsubTimeOff(); unsubLogs(); unsubRoster(); unsubNotifications(); }; }, [fb, authUser, userProfile?.role, sandboxMode, sandboxData]);
 
       useEffect(() => {
         if (sandboxMode || !fb || !authUser || !userProfile) return;
@@ -781,7 +781,7 @@
           }
           showToast("Job updated");
         } else {
-          await fb.addDoc(fb.collection(fb.db, "jobs"), { ...jobPayload, createdAt: Date.now(), updatedAt: Date.now() });
+          const newJobRef = await fb.addDoc(fb.collection(fb.db, "jobs"), { ...jobPayload, createdAt: Date.now(), updatedAt: Date.now() }); await createNotification({ audience: "crew", recipientUid: null, title: "New job available: " + (jobPayload.title || "Untitled job"), body: "New job available: " + (jobPayload.title || "Untitled job") + " — " + formatJobDateRange(jobPayload) + (jobPayload.address ? " • " + jobPayload.address : ""), jobId: newJobRef.id, type: "new_job" });
           showToast("New job scheduled");
         }
       };
@@ -839,9 +839,9 @@
           return;
         }
         await fb.updateDoc(fb.doc(fb.db, "jobs", job.id), { responses: nextResponses, assignedCrewIds: nextAssigned, dayResponses: nextDayResponses, updatedAt: Date.now() });
-        showToast(status === "accepted" ? "Marked: I can work it" : "Marked: I can't work it");
+        if (status === "accepted") { await createNotification({ audience: "owner", recipientUid: null, title: (userProfile.name || "A crew member") + " accepted " + (job.title || "a job"), body: (userProfile.name || "A crew member") + " accepted " + (job.title || "a job") + " — " + formatJobDateRange(job) + (job.address ? " • " + job.address : ""), jobId: job.id, type: "job_accepted" }); } else if (status === "declined" && currentResp === "accepted") { await createNotification({ audience: "owner", recipientUid: null, title: (userProfile.name || "A crew member") + " can't work " + (job.title || "a job") + " — spot is open again", body: (userProfile.name || "A crew member") + " can't work " + (job.title || "a job") + " — " + formatJobDateRange(job) + (job.address ? " • " + job.address : "") + ". The spot is open again.", jobId: job.id, type: "spot_opened" }); await createNotification({ audience: "crew", recipientUid: null, title: "A spot opened up: " + (job.title || "a job"), body: "A spot opened up: " + (job.title || "a job") + " — " + formatJobDateRange(job) + (job.address ? " • " + job.address : ""), jobId: job.id, type: "spot_opened" }); } showToast(status === "accepted" ? "Marked: I can work it" : "Marked: I can't work it");
       };
-      const handleCrewDayResponse = async (job, dateISO, status) => { const uid = userProfile.uid; if (!uid) return; const wDates = getJobWorkingDates(job); const { maxWorkers } = getJobCapacityStats(job); const myCurrent = getEffectiveDayResponse(job, uid, dateISO); if (status === "accepted" && myCurrent !== "accepted" && maxWorkers !== null && getDayAcceptedCount(job, dateISO) >= maxWorkers) { showToast("That day is full — all spots are taken"); return; } const baseDays = {}; if ((!job.dayResponses || !job.dayResponses[uid] || Object.keys(job.dayResponses[uid]).length === 0) && (job.responses && job.responses[uid]) === "accepted") { wDates.forEach((d) => { baseDays[d] = "accepted"; }); } const myDays = { ...baseDays, ...(job.dayResponses && job.dayResponses[uid] ? job.dayResponses[uid] : {}), [dateISO]: status }; const nextDayResponses = { ...(job.dayResponses || {}), [uid]: myDays }; const anyAccepted = wDates.some((d) => myDays[d] === "accepted"); const allDeclined = wDates.every((d) => myDays[d] === "declined"); const nextStatus = anyAccepted ? "accepted" : allDeclined ? "declined" : "pending"; const nextResponses = { ...(job.responses || {}), [uid]: nextStatus }; let nextAssigned = [...(job.assignedCrewIds || [])]; if (anyAccepted) { if (!nextAssigned.includes(uid)) nextAssigned.push(uid); } else { nextAssigned = nextAssigned.filter((id) => id !== uid); } const msg = status === "accepted" ? "Marked: I can work " + formatDateWithWeekday(dateISO) : "Marked: I can't work " + formatDateWithWeekday(dateISO); if (sandboxMode) { setSandboxData((prev) => ({ ...prev, jobs: prev.jobs.map((j) => (j.id === job.id ? { ...j, responses: nextResponses, assignedCrewIds: nextAssigned, dayResponses: nextDayResponses } : j)) })); showToast(msg); return; } await fb.updateDoc(fb.doc(fb.db, "jobs", job.id), { responses: nextResponses, assignedCrewIds: nextAssigned, dayResponses: nextDayResponses, updatedAt: Date.now() }); showToast(msg); }; const handleOwnerUpdateRoster = async (job, nextCrewIds, nextResponses, nextMaxWorkers) => {
+      const handleCrewDayResponse = async (job, dateISO, status) => { const uid = userProfile.uid; if (!uid) return; const wDates = getJobWorkingDates(job); const { maxWorkers } = getJobCapacityStats(job); const myCurrent = getEffectiveDayResponse(job, uid, dateISO); if (status === "accepted" && myCurrent !== "accepted" && maxWorkers !== null && getDayAcceptedCount(job, dateISO) >= maxWorkers) { showToast("That day is full — all spots are taken"); return; } const baseDays = {}; if ((!job.dayResponses || !job.dayResponses[uid] || Object.keys(job.dayResponses[uid]).length === 0) && (job.responses && job.responses[uid]) === "accepted") { wDates.forEach((d) => { baseDays[d] = "accepted"; }); } const myDays = { ...baseDays, ...(job.dayResponses && job.dayResponses[uid] ? job.dayResponses[uid] : {}), [dateISO]: status }; const nextDayResponses = { ...(job.dayResponses || {}), [uid]: myDays }; const anyAccepted = wDates.some((d) => myDays[d] === "accepted"); const allDeclined = wDates.every((d) => myDays[d] === "declined"); const nextStatus = anyAccepted ? "accepted" : allDeclined ? "declined" : "pending"; const nextResponses = { ...(job.responses || {}), [uid]: nextStatus }; let nextAssigned = [...(job.assignedCrewIds || [])]; if (anyAccepted) { if (!nextAssigned.includes(uid)) nextAssigned.push(uid); } else { nextAssigned = nextAssigned.filter((id) => id !== uid); } const msg = status === "accepted" ? "Marked: I can work " + formatDateWithWeekday(dateISO) : "Marked: I can't work " + formatDateWithWeekday(dateISO); if (sandboxMode) { setSandboxData((prev) => ({ ...prev, jobs: prev.jobs.map((j) => (j.id === job.id ? { ...j, responses: nextResponses, assignedCrewIds: nextAssigned, dayResponses: nextDayResponses } : j)) })); showToast(msg); return; } await fb.updateDoc(fb.doc(fb.db, "jobs", job.id), { responses: nextResponses, assignedCrewIds: nextAssigned, dayResponses: nextDayResponses, updatedAt: Date.now() }); if (status === "accepted" && myCurrent !== "accepted") { await createNotification({ audience: "owner", recipientUid: null, title: (userProfile.name || "A crew member") + " accepted " + (job.title || "a job") + " (" + formatDateWithWeekday(dateISO) + ")", body: (userProfile.name || "A crew member") + " accepted " + (job.title || "a job") + " on " + formatDateWithWeekday(dateISO) + " — " + formatJobDateRange(job) + (job.address ? " • " + job.address : ""), jobId: job.id, type: "job_accepted" }); } else if (status === "declined" && myCurrent === "accepted") { await createNotification({ audience: "owner", recipientUid: null, title: (userProfile.name || "A crew member") + " can't work " + (job.title || "a job") + " on " + formatDateWithWeekday(dateISO) + " — spot is open again", body: (userProfile.name || "A crew member") + " can't work " + (job.title || "a job") + " on " + formatDateWithWeekday(dateISO) + ". The spot is open again.", jobId: job.id, type: "spot_opened" }); await createNotification({ audience: "crew", recipientUid: null, title: "A spot opened up: " + (job.title || "a job") + " (" + formatDateWithWeekday(dateISO) + ")", body: "A spot opened up: " + (job.title || "a job") + " on " + formatDateWithWeekday(dateISO) + " — " + formatJobDateRange(job) + (job.address ? " • " + job.address : ""), jobId: job.id, type: "spot_opened" }); } showToast(msg); }; const handleOwnerUpdateRoster = async (job, nextCrewIds, nextResponses, nextMaxWorkers) => {
         const nextDayResponses = { ...(job.dayResponses || {}) }; nextCrewIds.forEach((id) => { if ((nextResponses[id] || "pending") === "accepted") { const days = {}; getJobWorkingDates(job).forEach((d) => { days[d] = "accepted"; }); nextDayResponses[id] = days; } }); Object.keys(nextDayResponses).forEach((id) => { if (!nextCrewIds.includes(id)) delete nextDayResponses[id]; }); const patch = { dayResponses: nextDayResponses,
           assignedCrewIds: nextCrewIds,
           responses: nextResponses,
@@ -951,7 +951,7 @@
           showToast("Time-off request submitted");
           return;
         }
-        await fb.addDoc(fb.collection(fb.db, "timeOff"), fullReq);
+        await fb.addDoc(fb.collection(fb.db, "timeOff"), fullReq); await createNotification({ audience: "owner", recipientUid: null, title: (userProfile.name || "A crew member") + " requested time off", body: (userProfile.name || "A crew member") + " requested time off " + formatDisplayDate(fullReq.startDate) + (fullReq.endDate && fullReq.endDate !== fullReq.startDate ? " – " + formatDisplayDate(fullReq.endDate) : "") + (fullReq.reason ? " — " + fullReq.reason : ""), jobId: null, type: "time_off" });
         showToast("Time-off request submitted");
       };
 
@@ -1011,7 +1011,7 @@
       const crewTimeOffList = isTrueOwner
         ? timeOffList.filter((r) => r.crewId === userProfile.uid)
         : timeOffList;
-      const activeShift = !isOwner ? crewTimeLogs.find((l) => !l.clockOutAt) : null;
+      const activeShift = !isOwner ? crewTimeLogs.find((l) => !l.clockOutAt) : null; const visibleNotifications = notifications.filter((n) => isOwner || n.audience === "crew" || n.audience === "all" || n.recipientUid === userProfile.uid); const unreadCount = visibleNotifications.filter((n) => !(n.readBy || []).includes(userProfile.uid)).length; const markNotificationRead = async (note) => { const uid = userProfile.uid; if (!uid || (note.readBy || []).includes(uid)) return; if (sandboxMode) { setNotifications((prev) => prev.map((n) => (n.id === note.id ? { ...n, readBy: [...(n.readBy || []), uid] } : n))); return; } try { await fb.updateDoc(fb.doc(fb.db, "notifications", note.id), { readBy: [...(note.readBy || []), uid] }); } catch (err) { console.error("Mark read failed:", err); } }; const markAllNotificationsRead = async () => { const uid = userProfile.uid; const unread = visibleNotifications.filter((n) => !(n.readBy || []).includes(uid)); if (unread.length === 0) return; if (sandboxMode) { setNotifications((prev) => prev.map((n) => ((n.readBy || []).includes(uid) ? n : { ...n, readBy: [...(n.readBy || []), uid] }))); return; } for (const n of unread) { try { await fb.updateDoc(fb.doc(fb.db, "notifications", n.id), { readBy: [...(n.readBy || []), uid] }); } catch (err) { console.error("Mark all read failed:", err); } } };
 
       return (
         <div className="min-h-screen bg-[#faf6f0] text-[#2c1810] flex flex-col max-w-2xl mx-auto shadow-2xl border-x border-[#e5dac9]">
@@ -1032,7 +1032,7 @@
                 </div>
               </div>
 
-              <div className="flex items-center gap-1.5 shrink-0">
+              <div className="flex items-center gap-1.5 shrink-0"> <button type="button" onClick={() => setAlertsOpen((v) => !v)} title="Alerts" aria-label="Alerts" className="relative p-2 rounded-lg text-[#e5dac9] hover:text-white hover:bg-[#3e2318] transition"> <Icon name="bell" className="w-4 h-4" /> {unreadCount > 0 && (<span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#c4883e] text-[#2c1810] text-[10px] font-bold flex items-center justify-center">{unreadCount}</span>)} </button>
                 {isTrueOwner && (
                   <button
                     onClick={toggleOwnerCrewPreview}
@@ -1061,7 +1061,7 @@
             </div>
           </header>
 
-          {toastMsg && (
+          {alertsOpen && (<div className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm flex items-start justify-center p-4" onClick={() => setAlertsOpen(false)}><div className="bg-[#faf6f0] text-[#2c1810] w-full max-w-md rounded-2xl shadow-2xl border border-[#c4883e]/40 mt-16 overflow-hidden" onClick={(e) => e.stopPropagation()}><div className="flex items-center justify-between px-4 py-3 bg-[#2c1810] text-[#faf6f0]"><h3 className="font-cinzel text-sm font-semibold tracking-wider uppercase">Alerts</h3><div className="flex items-center gap-2"><button type="button" onClick={markAllNotificationsRead} className="text-[11px] font-semibold text-[#e8b878] underline">Mark all read</button><button type="button" onClick={() => setAlertsOpen(false)} className="p-1 text-[#e5dac9] hover:text-white" aria-label="Close alerts"><Icon name="x" className="w-4 h-4" /></button></div></div><div className="max-h-[70vh] overflow-y-auto divide-y divide-[#e5dac9]">{visibleNotifications.length === 0 ? (<p className="p-5 text-center text-xs text-[#6b5144]">No alerts yet. New jobs, accepts, declines and time-off requests will show up here.</p>) : visibleNotifications.map((n) => { const isUnread = !(n.readBy || []).includes(userProfile.uid); return (<button key={n.id} type="button" onClick={() => markNotificationRead(n)} className={`w-full text-left px-4 py-3 ${isUnread ? "bg-amber-50" : "bg-white"} hover:bg-[#f4ede2]`}><div className="flex items-start gap-2"><span className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${isUnread ? "bg-[#c4883e]" : "bg-[#dccdb8]"}`} /><div className="min-w-0"><p className="text-xs font-bold text-[#2c1810]">{n.title}</p><p className="text-xs text-[#5c3d2e] mt-0.5 leading-relaxed">{n.body}</p><p className="text-[10px] text-[#8a7060] mt-1">{n.createdAt ? new Date(n.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : ""} at {n.createdAt ? new Date(n.createdAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : ""}{isUnread ? " • Unread — tap to mark read" : ""}</p></div></div></button>); })}</div></div></div>)} {toastMsg && (
             <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-[#2c1810] text-[#faf6f0] border border-[#c4883e] px-4 py-2 rounded-full shadow-xl text-xs font-medium flex items-center gap-2">
               <span className="text-[#c4883e]">◆</span>
               <span>{toastMsg}</span>
