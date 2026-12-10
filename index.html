@@ -3671,7 +3671,7 @@
                         • {formatTimeWindow(req)}
                       </p>
                     </div>
-                    <div className="flex flex-col items-end gap-2"><StatusPill status={req.status} />{req.status === "pending" && onCancelRequest && (<button type="button" onClick={() => setCancelTarget(req)} className="rounded-full border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-bold text-red-700">Cancel request</button>)}</div>
+                    <div className="flex flex-col items-end gap-2"><StatusPill status={req.status} /> </div>
                   </div>
                   <p className="text-xs text-[#4a3225] bg-[#faf6f0] p-3 rounded-xl border border-[#e5dac9]">
                     “{req.reason}”
@@ -3716,7 +3716,7 @@
                     </p>
                     <p className="text-[11px] text-[#6b5144] mt-0.5">{req.reason}</p>
                   </div>
-                  <div className="flex flex-col items-end gap-2"><StatusPill status={req.status} />{req.status === "pending" && onCancelRequest && (<button type="button" onClick={() => setCancelTarget(req)} className="rounded-full border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-bold text-red-700">Cancel request</button>)}</div>
+                  <div className="flex flex-col items-end gap-2"><StatusPill status={req.status} /> </div>
                 </div>
               ))}
             </div>
