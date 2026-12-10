@@ -198,10 +198,9 @@
       const assigned = job.assignedCrewIds || [];
       const responses = job.responses || {};
       const acceptedCount = assigned.filter((uid) => responses[uid] === "accepted").length;
-      const isFull = maxWorkers !== null && acceptedCount >= maxWorkers;
+      const isFull = maxWorkers !== null && (getJobWorkingDates(job).length > 1 ? getJobWorkingDates(job).every((d) => getDayAcceptedCount(job, d) >= maxWorkers) : acceptedCount >= maxWorkers);
       const spotsLeft = maxWorkers !== null ? Math.max(0, maxWorkers - acceptedCount) : null;
-      return { maxWorkers, acceptedCount, isFull, spotsLeft };
-    }
+      return { maxWorkers, acceptedCount, isFull, spotsLeft }; } function getEffectiveDayResponse(job, uid, dateISO) { const perDay = (job.dayResponses && job.dayResponses[uid]) || null; if (perDay && Object.keys(perDay).length > 0) return perDay[dateISO] || "pending"; return (job.responses && job.responses[uid]) || "pending"; } function getDayAcceptedCount(job, dateISO) { const ids = new Set([].concat(job.assignedCrewIds || [], Object.keys(job.responses || {}), Object.keys(job.dayResponses || {}))); let n = 0; ids.forEach((uid) => { if (getEffectiveDayResponse(job, uid, dateISO) === "accepted") n++; }); return n; } function getCrewAcceptedDates(job, uid) { return getJobWorkingDates(job).filter((d) => getEffectiveDayResponse(job, uid, d) === "accepted"); }
 
     function formatDisplayDate(iso) {
       if (!iso) return "";
@@ -816,8 +815,8 @@
         // Capacity check: count accepted crew. A crew member claiming a spot for the
         // first time is not in assignedCrewIds yet, so count them below only after
         // checking the current accepted total.
-        const { maxWorkers, acceptedCount } = getJobCapacityStats(job);
-        if (status === "accepted" && currentResp !== "accepted" && maxWorkers !== null && acceptedCount >= maxWorkers) {
+        const { maxWorkers, acceptedCount, isFull } = getJobCapacityStats(job);
+        if (status === "accepted" && currentResp !== "accepted" && maxWorkers !== null && isFull) {
           showToast("All spots on this job are already filled.");
           return;
         }
@@ -825,7 +824,7 @@
         // Keep assignedCrewIds in sync with responses, so claiming a job actually
         // adds you to it (and declining removes you). This is what the old code
         // missed: it only updated responses, never assignedCrewIds.
-        let nextAssigned = [...(job.assignedCrewIds || [])];
+        let nextAssigned = [...(job.assignedCrewIds || [])]; const wDates = getJobWorkingDates(job); const nextDayResponses = { ...(job.dayResponses || {}) }; if (status === "accepted") { const myDays = {}; wDates.forEach((d) => { const alreadyMine = getEffectiveDayResponse(job, uid, d) === "accepted"; myDays[d] = (!alreadyMine && maxWorkers !== null && getDayAcceptedCount(job, d) >= maxWorkers) ? "pending" : "accepted"; }); nextDayResponses[uid] = myDays; } else if (status === "declined") { const myDays = {}; wDates.forEach((d) => { myDays[d] = "declined"; }); nextDayResponses[uid] = myDays; }
         if (status === "accepted") {
           if (!nextAssigned.includes(uid)) nextAssigned.push(uid);
         } else if (status === "declined") {
@@ -834,16 +833,16 @@
         if (sandboxMode) {
           setSandboxData((prev) => ({
             ...prev,
-            jobs: prev.jobs.map((j) => (j.id === job.id ? { ...j, responses: nextResponses, assignedCrewIds: nextAssigned } : j))
+            jobs: prev.jobs.map((j) => (j.id === job.id ? { ...j, responses: nextResponses, assignedCrewIds: nextAssigned, dayResponses: nextDayResponses } : j))
           }));
           showToast(status === "accepted" ? "Marked: I can work it" : "Marked: I can't work it");
           return;
         }
-        await fb.updateDoc(fb.doc(fb.db, "jobs", job.id), { responses: nextResponses, assignedCrewIds: nextAssigned, updatedAt: Date.now() });
+        await fb.updateDoc(fb.doc(fb.db, "jobs", job.id), { responses: nextResponses, assignedCrewIds: nextAssigned, dayResponses: nextDayResponses, updatedAt: Date.now() });
         showToast(status === "accepted" ? "Marked: I can work it" : "Marked: I can't work it");
       };
-      const handleOwnerUpdateRoster = async (job, nextCrewIds, nextResponses, nextMaxWorkers) => {
-        const patch = {
+      const handleCrewDayResponse = async (job, dateISO, status) => { const uid = userProfile.uid; if (!uid) return; const wDates = getJobWorkingDates(job); const { maxWorkers } = getJobCapacityStats(job); const myCurrent = getEffectiveDayResponse(job, uid, dateISO); if (status === "accepted" && myCurrent !== "accepted" && maxWorkers !== null && getDayAcceptedCount(job, dateISO) >= maxWorkers) { showToast("That day is full — all spots are taken"); return; } const baseDays = {}; if ((!job.dayResponses || !job.dayResponses[uid] || Object.keys(job.dayResponses[uid]).length === 0) && (job.responses && job.responses[uid]) === "accepted") { wDates.forEach((d) => { baseDays[d] = "accepted"; }); } const myDays = { ...baseDays, ...(job.dayResponses && job.dayResponses[uid] ? job.dayResponses[uid] : {}), [dateISO]: status }; const nextDayResponses = { ...(job.dayResponses || {}), [uid]: myDays }; const anyAccepted = wDates.some((d) => myDays[d] === "accepted"); const allDeclined = wDates.every((d) => myDays[d] === "declined"); const nextStatus = anyAccepted ? "accepted" : allDeclined ? "declined" : "pending"; const nextResponses = { ...(job.responses || {}), [uid]: nextStatus }; let nextAssigned = [...(job.assignedCrewIds || [])]; if (anyAccepted) { if (!nextAssigned.includes(uid)) nextAssigned.push(uid); } else { nextAssigned = nextAssigned.filter((id) => id !== uid); } const msg = status === "accepted" ? "Marked: I can work " + formatDateWithWeekday(dateISO) : "Marked: I can't work " + formatDateWithWeekday(dateISO); if (sandboxMode) { setSandboxData((prev) => ({ ...prev, jobs: prev.jobs.map((j) => (j.id === job.id ? { ...j, responses: nextResponses, assignedCrewIds: nextAssigned, dayResponses: nextDayResponses } : j)) })); showToast(msg); return; } await fb.updateDoc(fb.doc(fb.db, "jobs", job.id), { responses: nextResponses, assignedCrewIds: nextAssigned, dayResponses: nextDayResponses, updatedAt: Date.now() }); showToast(msg); }; const handleOwnerUpdateRoster = async (job, nextCrewIds, nextResponses, nextMaxWorkers) => {
+        const nextDayResponses = { ...(job.dayResponses || {}) }; nextCrewIds.forEach((id) => { if ((nextResponses[id] || "pending") === "accepted") { const days = {}; getJobWorkingDates(job).forEach((d) => { days[d] = "accepted"; }); nextDayResponses[id] = days; } }); Object.keys(nextDayResponses).forEach((id) => { if (!nextCrewIds.includes(id)) delete nextDayResponses[id]; }); const patch = { dayResponses: nextDayResponses,
           assignedCrewIds: nextCrewIds,
           responses: nextResponses,
           maxWorkers: nextMaxWorkers,
@@ -1159,7 +1158,7 @@
                   <CrewJobsView
                     jobs={jobs}
                     currentUid={userProfile.uid}
-                    onRespond={handleCrewJobResponse}
+                    onRespond={handleCrewJobResponse} onRespondDay={handleCrewDayResponse}
                     onOpenClockIn={() => setActiveTab("clock")}
                     onOpenBoard={() => setActiveTab("board")}
                   />
@@ -1401,16 +1400,16 @@
       );
     }
 
-    function CrewJobsView({ jobs, currentUid, onRespond, onOpenClockIn, onOpenBoard }) {
-      const [filter, setFilter] = useState("upcoming");
+    function CrewJobsView({ jobs, currentUid, onRespond, onRespondDay, onOpenClockIn, onOpenBoard }) {
+      const [filter, setFilter] = useState("pending");
       const today = todayISO();
 
       const filteredJobs = useMemo(() => {
         return jobs.filter((j) => {
-          const finalDay = j.endDate && j.endDate >= j.date ? j.endDate : j.date;
+          const myStatus = (j.responses && j.responses[currentUid]) || "pending"; if (filter === "pending") return myStatus === "pending"; const finalDay = j.endDate && j.endDate >= j.date ? j.endDate : j.date;
           return filter === "upcoming" ? finalDay >= today : finalDay < today;
         });
-      }, [jobs, filter, today]);
+      }, [jobs, filter, today, currentUid]);
 
       return (
         <div className="space-y-4">
@@ -1434,7 +1433,7 @@
                   filter === "past" ? "bg-[#2c1810] text-[#faf6f0]" : "text-[#6b5144]"
                 }`}
               >
-                Past
+                Past</button> <button onClick={() => setFilter("pending")} className={`px-3 py-1 rounded-lg text-xs font-semibold transition ${filter === "pending" ? "bg-[#2c1810] text-[#faf6f0]" : "text-[#6b5144]"}`}>Needs Response
               </button>
             </div>
           </div>
@@ -1568,18 +1567,18 @@
                               ? "Declined"
                               : lockedOut
                               ? "Job Full — All Spots Claimed"
-                              : "Awaiting Response"}
+                              : "Awaiting your response"}
                           </span>
                         </div>
 
-                        {lockedOut && (
+                        {isMultiDay && (<div className="bg-[#faf6f0] rounded-xl p-3 border border-[#e5dac9] space-y-2"><p className="text-[10px] font-bold uppercase tracking-wider text-[#6b5144]">Choose your days — accept only the days you can work</p><div className="grid grid-cols-2 gap-2"><button type="button" onClick={() => onRespond(job, "accepted")} className="py-2.5 px-3 rounded-xl text-xs font-bold bg-emerald-700 text-white">Accept all days</button><button type="button" onClick={() => onRespond(job, "declined")} className="py-2.5 px-3 rounded-xl text-xs font-bold bg-white text-red-800 border border-red-300">Decline all days</button></div>{wDates.map((d) => { const dayResp = getEffectiveDayResponse(job, currentUid, d); const dayCount = getDayAcceptedCount(job, d); const dayFull = job.maxWorkers !== null && job.maxWorkers !== undefined && job.maxWorkers > 0 && dayCount >= job.maxWorkers && dayResp !== "accepted"; const daySpots = job.maxWorkers ? dayCount + "/" + job.maxWorkers + " spots" : dayCount + " confirmed"; return (<div key={d} className="bg-white rounded-xl border border-[#e5dac9] p-2.5 space-y-2"><div className="flex items-center justify-between gap-2"><span className="text-xs font-bold text-[#2c1810]">{formatDateWithWeekday(d)}</span><span className="text-[11px] font-semibold text-[#6b5144]">{daySpots}</span></div><div className="grid grid-cols-2 gap-2"><button type="button" disabled={dayFull} onClick={() => onRespondDay(job, d, "accepted")} aria-pressed={dayResp === "accepted"} className={`py-2.5 px-2 rounded-xl text-xs font-bold border ${dayResp === "accepted" ? "bg-emerald-700 text-white border-emerald-700" : dayFull ? "bg-stone-100 text-stone-400 border-stone-200 cursor-not-allowed" : "bg-white text-emerald-800 border-emerald-300"}`}>{dayFull ? "Day Full" : dayResp === "accepted" ? "✓ Can work it" : "I can work it"}</button><button type="button" onClick={() => onRespondDay(job, d, "declined")} aria-pressed={dayResp === "declined"} className={`py-2.5 px-2 rounded-xl text-xs font-bold border ${dayResp === "declined" ? "bg-red-700 text-white border-red-700" : "bg-white text-red-800 border-red-300"}`}>{dayResp === "declined" ? "✓ Can't work it" : "I can't"}</button></div>{dayResp === "pending" && (<p className="text-[11px] font-semibold text-amber-800">Awaiting your response for this day</p>)}</div>); })}</div>)} {lockedOut && (
                           <div className="bg-red-50 border border-red-200 rounded-xl px-3 py-2 text-xs text-red-800 flex items-center gap-2">
                             <Icon name="lock" className="w-3.5 h-3.5 shrink-0 text-red-600" />
                             <span>All worker spots on this shift have been claimed.</span>
                           </div>
                         )}
 
-                        <div className="grid grid-cols-2 gap-2.5">
+                        {!isMultiDay && (<div className="grid grid-cols-2 gap-2.5">
                           <button
                             disabled={lockedOut}
                             onClick={() => onRespond(job, "accepted")}
@@ -1608,7 +1607,7 @@
                           </button>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-2 pt-1">
+                        )} <div className="grid grid-cols-2 gap-2 pt-1">
                           <button
                             onClick={onOpenBoard}
                             className="py-2 px-3 rounded-xl bg-[#f4ede2] hover:bg-[#e5dac9] text-[#2c1810] text-[11px] font-semibold flex items-center justify-center gap-1.5 transition"
@@ -2877,7 +2876,7 @@
                                   key={uid}
                                   className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border bg-[#faf6f0] border-[#e5dac9]"
                                 >
-                                  <span className="font-semibold text-[#2c1810]">{member ? member.name : "Crew Member"}</span>
+                                  <span className="font-semibold text-[#2c1810]">{member ? member.name : "Crew Member"}</span>{isMultiDay && (<span className="text-[10px] font-semibold text-[#6b5144]">{getCrewAcceptedDates(job, uid).map((d) => formatShortDate(d)).join(", ") || "No days yet"}</span>)
                                   <button
                                     type="button"
                                     onClick={() => handleQuickToggleCrewStatus(job, uid)}
@@ -2909,7 +2908,7 @@
                         )}
 
                         {isRosterDrawerOpen && (
-                          <div className="bg-[#faf6f0] rounded-xl p-3 border border-[#c4883e]/40 space-y-3 mt-2">
+                          {isMultiDay && (<div className="bg-white rounded-xl border border-[#e5dac9] p-2.5 space-y-1"><p className="text-[10px] font-bold uppercase tracking-wider text-[#6b5144]">Who is coming each day</p>{wDates.map((d) => { const dayNames = (job.assignedCrewIds || []).filter((id) => getEffectiveDayResponse(job, id, d) === "accepted").map((id) => { const u = users.find((x) => x.uid === id); return u ? (u.name || u.email || "Crew") : id; }); const dayCount = getDayAcceptedCount(job, d); return (<div key={d} className="flex items-center justify-between gap-2 text-xs"><span className="font-bold text-[#2c1810]">{formatDateWithWeekday(d)}</span><span className="text-[#6b5144] font-semibold text-right">{dayNames.length > 0 ? dayNames.join(", ") : "No one confirmed yet"} ({dayCount}/{job.maxWorkers || "∞"})</span></div>); })}</div>)} <div className="bg-[#faf6f0] rounded-xl p-3 border border-[#c4883e]/40 space-y-3 mt-2">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <div>
                                 <p className="text-[10px] font-bold uppercase tracking-wider text-[#2c1810]">
