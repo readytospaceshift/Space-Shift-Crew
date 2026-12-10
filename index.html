@@ -3190,8 +3190,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
           endTime,
           address: address.trim(),
           siteNotes: siteNotes.trim(),
-          tasks: tasksText.split("
-").map((t) => t.trim()).filter(Boolean),
+          tasks: tasksText.split(String.fromCharCode(10)).map((t) => t.trim()).filter(Boolean),
           notes: notes.trim(), photoFolderLink: photoFolderLink.trim(), photoFolder: photoFolderLink.trim(),
           assignedCrewIds,
           responses: nextResponses    });    } catch (err) { console.error("Save error:", err); setError("Could not save this job. Please try again." + (err && err.message ? " " + err.message : "")); } finally { setSaving(false); }
