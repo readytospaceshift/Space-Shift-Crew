@@ -770,7 +770,7 @@
           showToast(existingId ? "Job updated" : "New job scheduled");
           return;
         }
-        if (existingId) {
+        if (existingId) { getCalendarAccessToken("interactive").catch(function (e) { console.log("[Calendar] Calendar sign-in not completed: " + (e && e.message)); });
           await fb.updateDoc(fb.doc(fb.db, "jobs", existingId), { ...jobPayload, updatedAt: Date.now() });
           const relatedUpdates = jobUpdates.filter((u) => u.jobId === existingId);
           for (const upd of relatedUpdates) {
@@ -780,7 +780,7 @@
           }
           showToast("Job updated"); syncJobToCalendar(Object.assign({}, jobs.find((j) => j.id === existingId) || {}, jobPayload, { id: existingId }), crewRoster, "interactive");
         } else {
-          const newJobRef = await fb.addDoc(fb.collection(fb.db, "jobs"), { ...jobPayload, createdAt: Date.now(), updatedAt: Date.now() }); await createNotification({ audience: "crew", recipientUid: null, title: "New job available: " + (jobPayload.title || "Untitled job"), body: "New job available: " + (jobPayload.title || "Untitled job") + " — " + formatJobDateRange(jobPayload) + (jobPayload.address ? " • " + jobPayload.address : ""), jobId: newJobRef.id, type: "new_job" });
+          getCalendarAccessToken("interactive").catch(function (e) { console.log("[Calendar] Calendar sign-in not completed: " + (e && e.message)); }); const newJobRef = await fb.addDoc(fb.collection(fb.db, "jobs"), { ...jobPayload, createdAt: Date.now(), updatedAt: Date.now() }); await createNotification({ audience: "crew", recipientUid: null, title: "New job available: " + (jobPayload.title || "Untitled job"), body: "New job available: " + (jobPayload.title || "Untitled job") + " — " + formatJobDateRange(jobPayload) + (jobPayload.address ? " • " + jobPayload.address : ""), jobId: newJobRef.id, type: "new_job" });
           emailAvailableCrew({...jobPayload, id: newJobRef.id}, "New job: " + jobPayload.title, "New job available: " + jobPayload.title + " on " + formatJobDateRange(jobPayload) + " at " + (jobPayload.address || "") + ". " + (jobPayload.maxWorkers ? jobPayload.maxWorkers + " spot(s) open." : "Spots open.")); showToast("New job scheduled"); syncJobToCalendar(Object.assign({}, jobPayload, { id: newJobRef.id }), crewRoster, "interactive");
         }
       };
@@ -855,7 +855,7 @@
           showToast("Job roster & spots updated");
           return;
         }
-        await fb.updateDoc(fb.doc(fb.db, "jobs", job.id), patch); if (status === "accepted") { sendEmailAlert(OWNER_EMAIL, "Crew accepted a day: " + job.title, (userProfile.name || "A crew member") + " accepted " + job.title + " on " + dateISO + "."); } else if (status === "declined" && getEffectiveDayResponse(job, uid, dateISO) === "accepted") { sendEmailAlert(OWNER_EMAIL, "Crew declined a day: " + job.title, (userProfile.name || "A crew member") + " declined " + job.title + " on " + dateISO + " after accepting. A spot is open again."); emailAvailableCrew(job, "Spot open: " + job.title, "A spot opened up for " + job.title + " on " + dateISO + ".", uid); }
+        getCalendarAccessToken("interactive").catch(function (e) { console.log("[Calendar] Calendar sign-in not completed: " + (e && e.message)); }); await fb.updateDoc(fb.doc(fb.db, "jobs", job.id), patch); if (status === "accepted") { sendEmailAlert(OWNER_EMAIL, "Crew accepted a day: " + job.title, (userProfile.name || "A crew member") + " accepted " + job.title + " on " + dateISO + "."); } else if (status === "declined" && getEffectiveDayResponse(job, uid, dateISO) === "accepted") { sendEmailAlert(OWNER_EMAIL, "Crew declined a day: " + job.title, (userProfile.name || "A crew member") + " declined " + job.title + " on " + dateISO + " after accepting. A spot is open again."); emailAvailableCrew(job, "Spot open: " + job.title, "A spot opened up for " + job.title + " on " + dateISO + ".", uid); }
         const relatedUpdates = jobUpdates.filter((u) => u.jobId === job.id);
         for (const upd of relatedUpdates) {
           await fb.updateDoc(fb.doc(fb.db, "jobUpdates", upd.id), {
