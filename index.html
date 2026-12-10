@@ -525,7 +525,6 @@
       const showToast = (msg) => {
         setToastMsg(msg);
         setTimeout(() => setToastMsg(""), 3500); }; const createNotification = async ({ audience, recipientUid = null, title, body, jobId = null, type }) => { const actorUid = (userProfile && userProfile.uid) || (authUser && authUser.uid) || null; if (!actorUid || sandboxMode || !fb) return; try { await fb.addDoc(fb.collection(fb.db, "notifications"), { audience, recipientUid, title, body, jobId, type, createdAt: Date.now(), readBy: [], authorId: actorUid, actorUid }); } catch (err) { console.error("Notification failed:", err); } };
-      };
 
       useEffect(() => {
         if (!fb || sandboxMode) {
