@@ -1107,7 +1107,7 @@
               <>
                 {activeTab === "jobs" && (
                   <OwnerJobsView
-                    jobs={jobs}
+                  jobs={jobs} jobsLoaded={jobsLoaded}
                     crewRoster={crewRoster}
                     timeOffList={timeOffList}
                     onSaveJob={handleSaveJob}
@@ -2704,7 +2704,7 @@
       );
     }
 
-    function OwnerJobsView({ jobs, crewRoster, timeOffList, onSaveJob, onDeleteJob, onUpdateRoster }) {
+    function OwnerJobsView({ jobs, jobsLoaded, crewRoster, timeOffList, onSaveJob, onDeleteJob, onUpdateRoster }) {
       const [editingJob, setEditingJob] = useState(null);
       const [showModal, setShowModal] = useState(false);
       const [managingRosterJobId, setManagingRosterJobId] = useState(null);
