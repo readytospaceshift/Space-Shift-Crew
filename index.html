@@ -1404,7 +1404,7 @@
 
       const filteredJobs = useMemo(() => {
         return jobs.filter((j) => {
-          const myStatus = (j.responses && j.responses[currentUid]) || "pending"; if (availableOnly && (getJobCapacityStats(j).isFull || myStatus === "declined" || getJobWorkingDates(j).slice(-1)[0] < today)) return false; if (if (filter === "pending") return getJobWorkingDates(j).some((d) => getEffectiveDayResponse(j, currentUid, d) === "pending");) return myStatus === "pending" && !getJobCapacityStats(j).isFull; const finalDay = j.endDate && j.endDate >= j.date ? j.endDate : j.date;
+          const myStatus = (j.responses && j.responses[currentUid]) || "pending"; if (availableOnly && (getJobCapacityStats(j).isFull || myStatus === "declined" || getJobWorkingDates(j).slice(-1)[0] < today)) return false; if (filter === "pending") return getJobWorkingDates(j).some((d) => getEffectiveDayResponse(j, currentUid, d) === "pending"); return myStatus === "pending" && !getJobCapacityStats(j).isFull; const finalDay = j.endDate && j.endDate >= j.date ? j.endDate : j.date;
           return filter === "upcoming" ? finalDay >= today : finalDay < today;
         });
       }, [jobs, filter, today, currentUid]);
