@@ -3049,8 +3049,9 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
       const [assignedCrewIds, setAssignedCrewIds] = useState(job?.assignedCrewIds || []);
       const [crewResponses, setCrewResponses] = useState(() => ({ ...(job?.responses || {}) }));
       const [saving, setSaving] = useState(false);
+const [error, setError] = useState("");
 
-      const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, endDate]);
+const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, endDate]);
       const isMultiDay = spanDates.length > 1;
 
       const acceptedCount = useMemo(
