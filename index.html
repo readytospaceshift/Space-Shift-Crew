@@ -791,8 +791,7 @@
           showToast("Job removed");
           return;
         }
-        deleteJobCalendarEvents(job); await fb.deleteDoc(fb.doc(fb.db, "jobs", jobId));
-        showToast("Job removed");
+        const job = jobs.find((j) => j.id === jobId); deleteJobCalendarEvents(job); try { await fb.deleteDoc(fb.doc(fb.db, "jobs", jobId)); showToast("Job removed"); } catch (err) { console.error("Delete job failed:", err); showToast("Could not delete job - check Firestore rules"); }
       };
 
       const handleUpdateSiteNotes = async (jobId, siteNotes) => { if (userProfile?.role !== "owner") { showToast("Only the owner can edit Site Access notes."); return; }
