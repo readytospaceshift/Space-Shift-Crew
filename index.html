@@ -146,7 +146,7 @@
       { idx: 6, short: "Sat", label: "Saturday" }
     ];
 
-    const OWNER_EMAIL = "readytospaceshift@gmail.com"; try { if (window.emailjs) window.emailjs.init("F6AkRWZYxit3twQxw"); } catch (err) { console.warn("EmailJS init failed", err); } function sendEmailAlert(toEmail, subject, message) { try { if (!toEmail || !window.emailjs || typeof window.emailjs.send !== "function") return; window.emailjs.send("service_ekah4ym", "template_dzzy97s", {to_email: toEmail, subject: subject, message: message, from_name: "Space Shift Crew"}).catch((err) => console.warn("EmailJS send failed", err)); } catch (err) { console.warn("EmailJS send failed", err); } }
+    const OWNER_EMAIL = "readytospaceshift@gmail.com"; try { if (window.emailjs) window.emailjs.init("F6AkRWZYxit3twQxw"); } catch (err) { console.warn("EmailJS init failed", err); } function isSendableAlertEmail(email) {   if (!email || typeof email !== "string") return false;   const e = email.trim().toLowerCase();   if (!e || e.indexOf("@") < 0) return false;   const domain = e.split("@").pop();   if (!domain || domain.indexOf(".") < 0) return false;   if (domain === "example.com" || domain.endsWith(".example.com") || domain === "test.com" || domain.endsWith(".test.com") || domain === "invalid" || domain.endsWith(".invalid") || domain.endsWith(".test")) return false;   return true; } function sendEmailAlert(toEmail, subject, message) {   if (!isSendableAlertEmail(toEmail)) { console.log("Skipping email alert - undeliverable recipient:", toEmail); return; } try { if (!toEmail || !window.emailjs || typeof window.emailjs.send !== "function") return; window.emailjs.send("service_ekah4ym", "template_dzzy97s", {to_email: toEmail, subject: subject, message: message, from_name: "Space Shift Crew"}).catch((err) => console.warn("EmailJS send failed", err)); } catch (err) { console.warn("EmailJS send failed", err); } }
 
     function todayISO() {
       const d = new Date();
@@ -505,7 +505,7 @@
 
       const [jobs, setJobs] = useState([]); const [jobsLoaded, setJobsLoaded] = useState(false);
       const [timeOffList, setTimeOffList] = useState([]);
-      const [crewRoster, setCrewRoster] = useState([]);
+      const [crewRoster, setCrewRoster] = useState([]); const withOwnerAsCrew = (list) => { const base = (list || []).slice(); const ou = authUser && (authUser.email || "").toLowerCase() === OWNER_EMAIL ? authUser : null; if (ou && ou.uid && !base.some((u) => u.uid === ou.uid || u.id === ou.uid)) base.push({ uid: ou.uid, email: OWNER_EMAIL, name: "Carey Whitmore", role: "crew", isOwner: true }); return base; };
       const [timeLogs, setTimeLogs] = useState([]);
       const [jobUpdates, setJobUpdates] = useState([]);
 
@@ -522,7 +522,7 @@
         }
       }, []);
 
-      const isCrewAvailableOnJob = (crewUser, job) => { const dates = getJobWorkingDates(job); if (!dates || dates.length === 0) return true; return dates.some((d) => { const weekday = new Date(d + "T12:00:00").getDay(); if ((crewUser.recurringOffDays || []).some((r) => (typeof r === "number" ? r === weekday : r && r.dayOfWeek === weekday))) return false; const off = (timeOffList || []).some((r) => (r.crewId === crewUser.uid || r.userId === crewUser.uid || r.userName === crewUser.name) && (r.status === "approved" || r.status === "pending") && r.startDate <= d && d <= r.endDate); return !off; }); }; const emailAvailableCrew = (job, subject, message, excludeUid) => { const sendTo = (list) => { (list || []).forEach((u) => { if (!u || !u.email || u.uid === excludeUid) return; if (isCrewAvailableOnJob(u, job)) sendEmailAlert(u.email, subject, message); }); }; if (crewRoster && crewRoster.length > 0) { sendTo(crewRoster); return; } if (sandboxMode) { sendTo((sandboxData.users || []).filter((u) => u.role === "crew")); return; } if (fb && fb.getDocs) { fb.getDocs(fb.query(fb.collection(fb.db, "users"), fb.where("role", "==", "crew"))).then((snap) => { sendTo(snap.docs.map((d) => ({uid: d.id, ...d.data()}))); }).catch((err) => console.warn("EmailJS crew lookup failed", err)); } }; const showToast = (msg) => {
+      const isCrewAvailableOnJob = (crewUser, job) => { const dates = getJobWorkingDates(job); if (!dates || dates.length === 0) return true; return dates.some((d) => { const weekday = new Date(d + "T12:00:00").getDay(); if ((crewUser.recurringOffDays || []).some((r) => (typeof r === "number" ? r === weekday : r && r.dayOfWeek === weekday))) return false; const off = (timeOffList || []).some((r) => (r.crewId === crewUser.uid || r.userId === crewUser.uid || r.userName === crewUser.name) && (r.status === "approved" || r.status === "pending") && r.startDate <= d && d <= r.endDate); return !off; }); }; const emailAvailableCrew = (job, subject, message, excludeUid) => { const sendTo = (list) => { (list || []).forEach((u) => { if (!u || !u.email || u.uid === excludeUid) return; if (u.email === OWNER_EMAIL) return; if (!isSendableAlertEmail(u.email)) { console.log("Skipping email alert - undeliverable crew email:", u.email); return; } if (isCrewAvailableOnJob(u, job)) sendEmailAlert(u.email, subject, message); }); }; if (crewRoster && crewRoster.length > 0) { sendTo(crewRoster); return; } if (sandboxMode) { sendTo((sandboxData.users || []).filter((u) => u.role === "crew")); return; } if (fb && fb.getDocs) { fb.getDocs(fb.query(fb.collection(fb.db, "users"), fb.where("role", "==", "crew"))).then((snap) => { sendTo(snap.docs.map((d) => ({uid: d.id, ...d.data()}))); }).catch((err) => console.warn("EmailJS crew lookup failed", err)); } }; const showToast = (msg) => {
         setToastMsg(msg);
         setTimeout(() => setToastMsg(""), 3500); }; const createNotification = async ({ audience, recipientUid = null, title, body, jobId = null, type }) => { const actorUid = (userProfile && userProfile.uid) || (authUser && authUser.uid) || null; if (!actorUid || sandboxMode || !fb) return; try { await fb.addDoc(fb.collection(fb.db, "notifications"), { audience, recipientUid, title, body, jobId, type, createdAt: Date.now(), readBy: [], authorId: actorUid, actorUid }); } catch (err) { console.error("Notification failed:", err); } };
 
@@ -542,7 +542,7 @@
           try {
             const snap = await fb.getDoc(fb.doc(fb.db, "users", u.uid));
             if (snap.exists()) {
-              setUserProfile({uid: u.uid, ...snap.data()}); setActiveTab(snap.data().role === "owner" ? "jobs" : "available");
+              setUserProfile({uid: u.uid, ...snap.data(), name: (((snap.data().email || u.email || "").toLowerCase() === OWNER_EMAIL) && (!snap.data().name || snap.data().name === "Crew Member")) ? "Carey Whitmore" : (snap.data().name || snap.data().displayName || u.displayName || "Crew Member")}); setActiveTab(snap.data().role === "owner" ? "jobs" : "available");
             } else {
               const isOwnerEmail = (u.email || "").toLowerCase() === OWNER_EMAIL;
               const fallback = {
@@ -645,7 +645,7 @@
             (snap) => {
               const list = snap.docs.map((d) => ({ uid: d.id, ...d.data() }));
               list.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
-              setCrewRoster(list);
+              setCrewRoster(withOwnerAsCrew(list));
             },
             (err) => console.error("Roster listener:", err)
           );
@@ -785,7 +785,7 @@
         }
       };
 
-      const handleDeleteJob = async (jobId) => {
+      const handleDeleteCrewMember = async (member) => { const uid = member.uid || member.id; if (!uid) return; if ((member.email || "").toLowerCase() === OWNER_EMAIL || member.isOwner) { showToast("The owner account cannot be removed from the roster"); return; } try { if (sandboxMode) { setSandboxData((prev) => ({ ...prev, users: (prev.users || []).filter((u) => (u.uid || u.id) !== uid) })); showToast("Removed " + (member.name || "crew member") + " from the roster"); return; } await fb.deleteDoc(fb.doc(fb.db, "users", uid)); showToast("Removed " + (member.name || "crew member") + " from the roster"); } catch (err) { console.error("Remove crew member failed:", err); showToast("Could not remove " + (member.name || "crew member") + " - check Firestore rules"); } }; const handleDeleteJobUpdate = async (upd) => { if (!upd || !upd.id) return; try { if (sandboxMode) { setSandboxData((prev) => ({ ...prev, jobUpdates: (prev.jobUpdates || []).filter((u) => u.id !== upd.id) })); showToast("Update deleted"); return; } await fb.deleteDoc(fb.doc(fb.db, "jobUpdates", upd.id)); showToast("Update deleted"); } catch (err) { console.error("Delete update failed:", err); showToast("Could not delete update - check Firestore rules"); } }; const handleDeleteTimeOffRequest = async (req) => { if (!req || !req.id) return; try { if (sandboxMode) { setSandboxData((prev) => ({ ...prev, timeOff: (prev.timeOff || []).filter((t) => t.id !== req.id) })); showToast("Time-off request deleted"); return; } await fb.deleteDoc(fb.doc(fb.db, "timeOff", req.id)); showToast("Time-off request deleted"); } catch (err) { console.error("Delete time-off failed:", err); showToast("Could not delete request - check Firestore rules"); } }; const handleMarkAllNotificationsRead = async () => { try { const list = (visibleNotifications || []).filter((n) => !n.read); if (list.length === 0) return; if (sandboxMode) { setNotifications((prev) => prev.map((n) => (list.some((x) => x.id === n.id) ? { ...n, read: true } : n))); return; } await Promise.all(list.map((n) => fb.updateDoc(fb.doc(fb.db, "notifications", n.id), { read: true }))); } catch (err) { console.error("Mark all read failed:", err); } }; const handleClearNotifications = async () => { try { const list = visibleNotifications || []; if (list.length === 0) return; if (!window.confirm("Clear all your alerts?")) return; if (sandboxMode) { setNotifications((prev) => prev.filter((n) => !list.some((x) => x.id === n.id))); return; } await Promise.all(list.map((n) => fb.deleteDoc(fb.doc(fb.db, "notifications", n.id)))); } catch (err) { console.error("Clear notifications failed:", err); showToast("Could not clear alerts - check Firestore rules"); } }; const handleDeleteJob = async (jobId) => {
         if (sandboxMode) {
           setSandboxData((prev) => ({ ...prev, jobs: prev.jobs.filter((j) => j.id !== jobId) }));
           showToast("Job removed");
@@ -840,7 +840,7 @@
         await fb.updateDoc(fb.doc(fb.db, "jobs", job.id), { responses: nextResponses, assignedCrewIds: nextAssigned, dayResponses: nextDayResponses, updatedAt: Date.now() });
         if (status === "accepted") { await createNotification({ audience: "owner", recipientUid: null, title: (userProfile.name || "A crew member") + " accepted " + (job.title || "a job"), body: (userProfile.name || "A crew member") + " accepted " + (job.title || "a job") + " — " + formatJobDateRange(job) + (job.address ? " • " + job.address : ""), jobId: job.id, type: "job_accepted" }); } else if (status === "declined" && currentResp === "accepted") { await createNotification({ audience: "owner", recipientUid: null, title: (userProfile.name || "A crew member") + " can't work " + (job.title || "a job") + " — spot is open again", body: (userProfile.name || "A crew member") + " can't work " + (job.title || "a job") + " — " + formatJobDateRange(job) + (job.address ? " • " + job.address : "") + ". The spot is open again.", jobId: job.id, type: "spot_opened" }); await createNotification({ audience: "crew", recipientUid: null, title: "A spot opened up: " + (job.title || "a job"), body: "A spot opened up: " + (job.title || "a job") + " — " + formatJobDateRange(job) + (job.address ? " • " + job.address : ""), jobId: job.id, type: "spot_opened" }); } showToast(status === "accepted" ? "Marked: I can work it" : "Marked: I can't work it");
       };
-      const handleCrewDayResponse = async (job, dateISO, status) => { const uid = userProfile.uid; if (!uid) return; const wDates = getJobWorkingDates(job); const { maxWorkers } = getJobCapacityStats(job); const myCurrent = getEffectiveDayResponse(job, uid, dateISO); if (status === "accepted" && myCurrent !== "accepted" && maxWorkers !== null && getDayAcceptedCount(job, dateISO) >= maxWorkers) { showToast("That day is full — all spots are taken"); return; } const baseDays = {}; if ((!job.dayResponses || !job.dayResponses[uid] || Object.keys(job.dayResponses[uid]).length === 0) && (job.responses && job.responses[uid]) === "accepted") { wDates.forEach((d) => { baseDays[d] = "accepted"; }); } const myDays = { ...baseDays, ...(job.dayResponses && job.dayResponses[uid] ? job.dayResponses[uid] : {}), [dateISO]: status }; const nextDayResponses = { ...(job.dayResponses || {}), [uid]: myDays }; const anyAccepted = wDates.some((d) => myDays[d] === "accepted"); const allDeclined = wDates.every((d) => myDays[d] === "declined"); const nextStatus = anyAccepted ? "accepted" : allDeclined ? "declined" : "pending"; const nextResponses = { ...(job.responses || {}), [uid]: nextStatus }; let nextAssigned = [...(job.assignedCrewIds || [])]; if (anyAccepted) { if (!nextAssigned.includes(uid)) nextAssigned.push(uid); } else { nextAssigned = nextAssigned.filter((id) => id !== uid); } const msg = status === "accepted" ? "Marked: I can work " + formatDateWithWeekday(dateISO) : "Marked: I can't work " + formatDateWithWeekday(dateISO); if (sandboxMode) { setSandboxData((prev) => ({ ...prev, jobs: prev.jobs.map((j) => (j.id === job.id ? { ...j, responses: nextResponses, assignedCrewIds: nextAssigned, dayResponses: nextDayResponses } : j)) })); showToast(msg); return; } await fb.updateDoc(fb.doc(fb.db, "jobs", job.id), { responses: nextResponses, assignedCrewIds: nextAssigned, dayResponses: nextDayResponses, updatedAt: Date.now() }); if (status === "accepted" && myCurrent !== "accepted") { await createNotification({ audience: "owner", recipientUid: null, title: (userProfile.name || "A crew member") + " accepted " + (job.title || "a job") + " (" + formatDateWithWeekday(dateISO) + ")", body: (userProfile.name || "A crew member") + " accepted " + (job.title || "a job") + " on " + formatDateWithWeekday(dateISO) + " — " + formatJobDateRange(job) + (job.address ? " • " + job.address : ""), jobId: job.id, type: "job_accepted" }); } else if (status === "declined" && myCurrent === "accepted") { await createNotification({ audience: "owner", recipientUid: null, title: (userProfile.name || "A crew member") + " can't work " + (job.title || "a job") + " on " + formatDateWithWeekday(dateISO) + " — spot is open again", body: (userProfile.name || "A crew member") + " can't work " + (job.title || "a job") + " on " + formatDateWithWeekday(dateISO) + ". The spot is open again.", jobId: job.id, type: "spot_opened" }); await createNotification({ audience: "crew", recipientUid: null, title: "A spot opened up: " + (job.title || "a job") + " (" + formatDateWithWeekday(dateISO) + ")", body: "A spot opened up: " + (job.title || "a job") + " on " + formatDateWithWeekday(dateISO) + " — " + formatJobDateRange(job) + (job.address ? " • " + job.address : ""), jobId: job.id, type: "spot_opened" }); } showToast(msg); }; const handleOwnerUpdateRoster = async (job, nextCrewIds, nextResponses, nextMaxWorkers) => {
+      const handleCrewDayResponse = async (job, dateISO, status) => { const uid = userProfile.uid; if (!uid) return; const wDates = getJobWorkingDates(job); const { maxWorkers } = getJobCapacityStats(job); const myCurrent = getEffectiveDayResponse(job, uid, dateISO); if (status === "accepted" && myCurrent !== "accepted" && maxWorkers !== null && getDayAcceptedCount(job, dateISO) >= maxWorkers) { showToast("That day is full — all spots are taken"); return; } const baseDays = {}; if ((!job.dayResponses || !job.dayResponses[uid] || Object.keys(job.dayResponses[uid]).length === 0) && (job.responses && job.responses[uid]) === "accepted") { wDates.forEach((d) => { baseDays[d] = "accepted"; }); } const myDays = { ...baseDays, ...(job.dayResponses && job.dayResponses[uid] ? job.dayResponses[uid] : {}), [dateISO]: status }; const nextDayResponses = { ...(job.dayResponses || {}), [uid]: myDays }; const anyAccepted = wDates.some((d) => myDays[d] === "accepted"); const allDeclined = wDates.every((d) => myDays[d] === "declined"); const nextStatus = anyAccepted ? "accepted" : allDeclined ? "declined" : "pending"; const nextResponses = { ...(job.responses || {}), [uid]: nextStatus }; let nextAssigned = [...(job.assignedCrewIds || [])]; if (anyAccepted) { if (!nextAssigned.includes(uid)) nextAssigned.push(uid); } else { nextAssigned = nextAssigned.filter((id) => id !== uid); } const msg = status === "accepted" ? "Marked: I can work " + formatDateWithWeekday(dateISO) : "Marked: I can't work " + formatDateWithWeekday(dateISO); if (sandboxMode) { setSandboxData((prev) => ({ ...prev, jobs: prev.jobs.map((j) => (j.id === job.id ? { ...j, responses: nextResponses, photoFolderLink: photoFolderLink.trim(), assignedCrewIds: nextAssigned, dayResponses: nextDayResponses } : j)) })); showToast(msg); return; } await fb.updateDoc(fb.doc(fb.db, "jobs", job.id), { responses: nextResponses, assignedCrewIds: nextAssigned, dayResponses: nextDayResponses, updatedAt: Date.now() }); if (status === "accepted" && myCurrent !== "accepted") { await createNotification({ audience: "owner", recipientUid: null, title: (userProfile.name || "A crew member") + " accepted " + (job.title || "a job") + " (" + formatDateWithWeekday(dateISO) + ")", body: (userProfile.name || "A crew member") + " accepted " + (job.title || "a job") + " on " + formatDateWithWeekday(dateISO) + " — " + formatJobDateRange(job) + (job.address ? " • " + job.address : ""), jobId: job.id, type: "job_accepted" }); } else if (status === "declined" && myCurrent === "accepted") { await createNotification({ audience: "owner", recipientUid: null, title: (userProfile.name || "A crew member") + " can't work " + (job.title || "a job") + " on " + formatDateWithWeekday(dateISO) + " — spot is open again", body: (userProfile.name || "A crew member") + " can't work " + (job.title || "a job") + " on " + formatDateWithWeekday(dateISO) + ". The spot is open again.", jobId: job.id, type: "spot_opened" }); await createNotification({ audience: "crew", recipientUid: null, title: "A spot opened up: " + (job.title || "a job") + " (" + formatDateWithWeekday(dateISO) + ")", body: "A spot opened up: " + (job.title || "a job") + " on " + formatDateWithWeekday(dateISO) + " — " + formatJobDateRange(job) + (job.address ? " • " + job.address : ""), jobId: job.id, type: "spot_opened" }); } showToast(msg); }; const handleOwnerUpdateRoster = async (job, nextCrewIds, nextResponses, nextMaxWorkers) => {
         const nextDayResponses = { ...(job.dayResponses || {}) }; nextCrewIds.forEach((id) => { if ((nextResponses[id] || "pending") === "accepted") { const days = {}; getJobWorkingDates(job).forEach((d) => { days[d] = "accepted"; }); nextDayResponses[id] = days; } }); Object.keys(nextDayResponses).forEach((id) => { if (!nextCrewIds.includes(id)) delete nextDayResponses[id]; }); const patch = { dayResponses: nextDayResponses,
           assignedCrewIds: nextCrewIds,
           responses: nextResponses,
@@ -1119,7 +1119,7 @@
                   <JobBoardView
                     jobs={jobs}
                     jobUpdates={jobUpdates}
-                    isOwner={true}
+                    isOwner={true} onDeleteUpdate={handleDeleteJobUpdate} currentUid={userProfile.uid}
                     onPostUpdate={handlePostJobUpdate}
                     onUpdateSiteNotes={handleUpdateSiteNotes}
                     onOpenPhoto={setLightboxPhoto}
@@ -1148,7 +1148,7 @@
                   />
                 )}
                 {activeTab === "crew" && (
-                  <OwnerCrewRosterView crewRoster={crewRoster} jobs={jobs} />
+                  <OwnerCrewRosterView crewRoster={crewRoster} jobs={jobs} onDeleteMember={handleDeleteCrewMember} />
                 )}
               </>
             ) : (
@@ -1165,7 +1165,7 @@
                   <JobBoardView
                     jobs={jobs}
                     jobUpdates={jobUpdates}
-                    isOwner={false}
+                    isOwner={false} onDeleteUpdate={handleDeleteJobUpdate} currentUid={userProfile.uid}
                     onPostUpdate={handlePostJobUpdate}
                     onUpdateSiteNotes={handleUpdateSiteNotes}
                     onOpenPhoto={setLightboxPhoto}
@@ -1474,7 +1474,7 @@
 
                     <div className="p-4 space-y-3">
                       <div>
-                        <h3 className="font-cinzel text-lg font-semibold text-[#2c1810] leading-snug">{job.title}</h3>
+                        <h3 className="font-cinzel text-lg font-semibold text-[#2c1810] leading-snug">{job.title}</h3>{job.photoFolderLink ? (<a href={job.photoFolderLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 mt-1 text-xs font-semibold text-[#1565C0] hover:underline">📷 Job Photos</a>) : null}
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1.5 text-xs text-[#5c3d2e]">
                           <span className="flex items-center gap-1 font-medium">
                             <Icon name="clock" className="w-3.5 h-3.5 text-[#c4883e]" />
@@ -1632,7 +1632,7 @@
       );
     }
 
-    function JobBoardView({ jobs, jobUpdates, isOwner, onPostUpdate, onUpdateSiteNotes, onOpenPhoto }) {
+    function JobBoardView({ jobs, jobUpdates, isOwner, onPostUpdate, onUpdateSiteNotes, onOpenPhoto, onDeleteUpdate, currentUid }) { const canDeleteUpdate = (upd) => isOwner || (currentUid && upd.authorId && upd.authorId === currentUid);
       const [selectedJobId, setSelectedJobId] = useState("");
       const [postType, setPostType] = useState("progress");
       const [postText, setPostText] = useState("");
@@ -1747,7 +1747,7 @@
                           <Icon name="calendar" className="w-3.5 h-3.5 text-[#c4883e]" />
                           <span>{formatJobDateRange(activeJob)}</span>
                         </p>
-                        <h3 className="font-cinzel text-base font-semibold text-[#2c1810]">{activeJob.title}</h3>
+                        <h3 className="font-cinzel text-base font-semibold text-[#2c1810]">{activeJob.title}</h3>{activeJob.photoFolderLink ? (<a href={activeJob.photoFolderLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 mt-1 text-xs font-semibold text-[#1565C0] hover:underline">📷 Job Photos</a>) : null}
                         <p className="text-xs text-[#6b5144] flex items-center gap-1 mt-0.5">
                           <Icon name="map-pin" className="w-3.5 h-3.5 text-[#c4883e]" />
                           <span>{activeJob.address}</span>
@@ -1917,7 +1917,7 @@
                             : "Progress Update";
 
                         return (
-                          <div key={upd.id} className="bg-white rounded-2xl border border-[#e5dac9] p-4 shadow-sm space-y-2.5">
+                          <div key={upd.id} className="bg-white rounded-2xl border border-[#e5dac9] p-4 shadow-sm space-y-2.5">{canDeleteUpdate(upd) && onDeleteUpdate && (<div className="flex justify-end"><button type="button" onClick={() => { if (window.confirm("Delete this update?")) onDeleteUpdate(upd); }} className="text-[11px] font-semibold text-[#C62828] hover:underline">Delete</button></div>)}
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex items-center gap-2">
                                 <div className="w-7 h-7 rounded-full bg-[#2c1810] text-[#e8b878] font-cinzel font-bold text-xs flex items-center justify-center">
@@ -2705,7 +2705,7 @@
     }
 
     function OwnerJobsView({ jobs, jobsLoaded, crewRoster, timeOffList, onSaveJob, onDeleteJob, onUpdateRoster }) {
-      const [editingJob, setEditingJob] = useState(null);
+      const [editingJob, setEditingJob] = useState(null); const [isDuplicating, setIsDuplicating] = useState(false);
       const [showModal, setShowModal] = useState(false);
       const [managingRosterJobId, setManagingRosterJobId] = useState(null);
 
@@ -2716,12 +2716,12 @@
       }, [crewRoster]);
 
       const openNew = () => {
-        setEditingJob(null);
+        setEditingJob(null); setIsDuplicating(false);
         setShowModal(true);
       };
 
       const openEdit = (job) => {
-        setEditingJob(job);
+        setEditingJob(job); setIsDuplicating(false);
         setShowModal(true);
       };
 
@@ -2812,7 +2812,7 @@
                           <Icon name="pencil" className="w-3.5 h-3.5" />
                         </button>
                         <button
-                          onClick={() => onDeleteJob(job.id)}
+                          onClick={() => { setEditingJob({ ...job, id: undefined, title: (job.title || "Untitled Job") + " (Copy)", assignedCrewIds: [], responses: {}, dayResponses: {} }); setIsDuplicating(true); setShowModal(true); }} className="px-2 py-1 rounded-lg text-[11px] font-semibold text-[#1565C0] bg-[#E3F2FD] hover:bg-[#BBDEFB] transition" title="Duplicate Job">📋 Duplicate</button><button onClick={() => onDeleteJob(job.id)}
                           className="p-1.5 rounded-lg text-red-700 hover:bg-red-100/70 transition"
                           title="Delete Job"
                         >
@@ -2823,7 +2823,7 @@
 
                     <div className="p-4 space-y-3">
                       <div>
-                        <h3 className="font-cinzel text-lg font-semibold text-[#2c1810]">{job.title}</h3>
+                        <h3 className="font-cinzel text-lg font-semibold text-[#2c1810]">{job.title}</h3>{job.photoFolderLink ? (<a href={job.photoFolderLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 mt-1 text-xs font-semibold text-[#1565C0] hover:underline">📷 Job Photos</a>) : null}
                         <p className="text-xs text-[#5c3d2e] mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
                           <span className="font-semibold">{formatJobDateRange(job)}</span>
                           <span>•</span>
@@ -2993,12 +2993,12 @@
 
           {showModal && (
             <JobEditorModal
-              job={editingJob}
+              job={editingJob} isDuplicate={isDuplicating}
               crewRoster={crewRoster}
               timeOffList={timeOffList}
               onClose={() => setShowModal(false)}
               onSave={async (payload) => {
-                await onSaveJob(payload, editingJob?.id);
+                await onSaveJob(payload, isDuplicating ? undefined : editingJob?.id); setIsDuplicating(false);
                 setShowModal(false);
               }}
             />
@@ -3007,8 +3007,8 @@
       );
     }
 
-    function JobEditorModal({ job, crewRoster, timeOffList, onClose, onSave }) {
-      const [title, setTitle] = useState(job?.title || "");
+    function JobEditorModal({ job, crewRoster, timeOffList, onClose, onSave, isDuplicate }) {
+      const [title, setTitle] = useState(job?.title || ""); const [photoFolderLink, setPhotoFolderLink] = useState(job?.photoFolderLink || "");
       const [categories, setCategories] = useState(() => {
         if (Array.isArray(job?.categories) && job.categories.length > 0) return job.categories;
         if (job?.category && SERVICE_CATEGORIES.includes(job.category)) return [job.category];
@@ -3475,7 +3475,7 @@
 
               <div>
                 <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1">
-                  Shift Tasks (One per line)
+                  Photo Folder Link (Google Drive)</label><input type="url" value={photoFolderLink} onChange={(e) => setPhotoFolderLink(e.target.value)} placeholder="https://drive.google.com/drive/folders/..." className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#dccdb8] text-xs" /><p className="text-[11px] text-[#8D6E63] mt-1">Paste the Drive folder for this job (e.g. a subfolder of "Space Shift Crew - Job Photos").</p></div><div><label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1">Shift Tasks (One per line)
                 </label>
                 <textarea
                   rows={3}
@@ -3604,7 +3604,7 @@
                   disabled={saving}
                   className="flex-2 px-6 py-3 rounded-xl bg-[#c4883e] hover:bg-[#ad7430] text-white text-xs font-bold uppercase tracking-wider shadow-md"
                 >
-                  {saving ? "Saving..." : job ? "Save Changes" : "Publish Job"}
+                  {saving ? "Saving..." : isDuplicate ? "Publish Duplicate" : job ? "Save Changes" : "Publish Job"}
                 </button>
               </div>
             </form>
@@ -3613,7 +3613,7 @@
       );
     }
 
-    function OwnerTimeOffView({ timeOffList, crewRoster, onDecision }) {
+    function OwnerTimeOffView({ timeOffList, crewRoster, onDecision, onDeleteRequest }) {
       const pending = timeOffList.filter((r) => r.status === "pending");
       const past = timeOffList.filter((r) => r.status !== "pending");
       const recurringCrew = crewRoster.filter((c) => (c.recurringOffDays || []).length > 0);
@@ -3714,7 +3714,7 @@
                         ({formatTimeWindow(req)})
                       </span>
                     </p>
-                    <p className="text-[11px] text-[#6b5144] mt-0.5">{req.reason}</p>
+                    <p className="text-[11px] text-[#6b5144] mt-0.5">{req.reason}</p>{onDeleteRequest && (<button type="button" onClick={() => { if (window.confirm("Delete this reviewed time-off request?")) onDeleteRequest(req); }} className="text-[11px] font-semibold text-[#C62828] hover:underline">Delete</button>)}
                   </div>
                   <div className="flex flex-col items-end gap-2"><StatusPill status={req.status} /> </div>
                 </div>
@@ -3907,7 +3907,7 @@
       );
     }
 
-    function OwnerCrewRosterView({ crewRoster, jobs }) {
+    function OwnerCrewRosterView({ crewRoster, jobs, onDeleteMember }) { const visibleRoster = (() => { const seen = {}; const out = []; (crewRoster || []).slice().sort((a, b) => (b.isOwner ? 1 : 0) - (a.isOwner ? 1 : 0)).forEach((m) => { const k = (m.name || m.email || "").trim().toLowerCase(); if (k && seen[k]) return; if (k) seen[k] = true; out.push(m); }); return out; })();
       return (
         <div className="space-y-4">
           <div>
@@ -3917,14 +3917,14 @@
             </p>
           </div>
 
-          {crewRoster.length === 0 ? (
+          {visibleRoster.length === 0 ? (
             <div className="bg-[#f4ede2]/70 border border-[#e5dac9] rounded-2xl p-8 text-center text-xs text-[#6b5144]">
               Share your live app link with your team so they can create their Crew Member logins.
             </div>
           ) : (
             <div className="space-y-3">
-              {crewRoster.map((member) => {
-                const assignedCount = jobs.filter((j) => (j.assignedCrewIds || []).includes(member.uid)).length;
+              {visibleRoster.map((member) => {
+                const assignedCount = jobs.filter((j) => (j.assignedCrewIds || []).includes(member.uid)).length; const declinedCount = jobs.filter((j) => (j.responses || {})[member.uid] === "declined" || Object.keys(((j.dayResponses || {})[member.uid]) || {}).some((d) => ((j.dayResponses || {})[member.uid] || {})[d] === "declined")).length;
                 return (
                   <div key={member.uid} className="bg-white rounded-2xl border border-[#e5dac9] p-4 flex items-center justify-between gap-3">
                     <div>
@@ -3958,7 +3958,12 @@
       );
     }
 
-    const root = ReactDOM.createRoot(document.getElementById("root"));
-    root.render(<App />);
+    class ErrorBoundary extends React.Component { constructor(props) { super(props); this.state = { hasError: false, error: null }; } static getDerivedStateFromError(error) { return { hasError: true, error: error }; } componentDidCatch(error, errorInfo) { try { console.error("Space Shift Crew render error:", error, errorInfo); } catch (e) {} try { var fbw = window.__FB__ || null; var userEmail = "not signed in"; try { if (fbw && fbw.auth && fbw.auth.currentUser && fbw.auth.currentUser.email) userEmail = fbw.auth.currentUser.email; } catch (e) {} if (userEmail === "not signed in" && this.props && this.props.userEmail) { try { userEmail = this.props.userEmail; } catch (e) {} } var stackText = ""; try { stackText = ((error && error.stack) || (errorInfo && errorInfo.componentStack) || "").toString().slice(0, 2000); } catch (e) {} var errText = "Unknown render error"; try { errText = (error && error.name ? error.name + ": " : "") + (error && error.message ? error.message : String(error)); } catch (e) {} var body = "Space Shift Crew app error
+Time: " + new Date().toISOString() + "
+Page/URL: " + window.location.href + "
+User: " + userEmail + "
+Error: " + errText + "
+Stack: " + stackText; try { if (typeof sendEmailAlert === "function") sendEmailAlert(OWNER_EMAIL, "Space Shift Crew app error", body); } catch (e) {} try { if (fbw && fbw.db && fbw.collection && fbw.addDoc) { fbw.addDoc(fbw.collection(fbw.db, "errorReports"), { message: errText.slice(0, 1000), stack: stackText, url: window.location.href, userEmail: userEmail, createdAt: new Date().toISOString() }).catch(function () {}); } } catch (e) {} } catch (e) { try { console.warn("Error report failed:", e); } catch (e2) {} } } render() { if (this.state.hasError) { return React.createElement("div", { style: { minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#2c1810", color: "#ffffff", padding: "24px", fontFamily: "system-ui, sans-serif" } }, React.createElement("div", { style: { maxWidth: "520px", width: "100%", textAlign: "center", background: "#3d2417", borderRadius: "16px", padding: "32px" } }, React.createElement("h1", { style: { fontSize: "20px", fontWeight: "700", marginBottom: "12px" } }, "Something went wrong"), React.createElement("p", { style: { fontSize: "15px", lineHeight: "1.6", marginBottom: "20px" } }, "Something went wrong loading this page. I've sent the details to Carey so it can be fixed. Try reloading \u2014 your jobs and data are safe."), React.createElement("div", { style: { display: "flex", gap: "12px", justifyContent: "center" } }, React.createElement("button", { onClick: function () { window.location.reload(); }, style: { background: "#f5e6d3", color: "#2c1810", fontWeight: "700", padding: "10px 20px", borderRadius: "10px", border: "none", cursor: "pointer" } }, "Reload"), React.createElement("button", { onClick: function () { try { var fbw = window.__FB__ || null; if (fbw && fbw.auth && fbw.signOut) { fbw.signOut(fbw.auth).catch(function () {}); } } catch (e) {} setTimeout(function () { window.location.reload(); }, 400); }, style: { background: "transparent", color: "#f5e6d3", fontWeight: "700", padding: "10px 20px", borderRadius: "10px", border: "1px solid #f5e6d3", cursor: "pointer" } }, "Sign Out")))); } return this.props.children; } } const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<ErrorBoundary><App /></ErrorBoundary>);
   </script>
 </body></html>
