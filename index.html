@@ -2875,7 +2875,7 @@
                                   key={uid}
                                   className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border bg-[#faf6f0] border-[#e5dac9]"
                                 >
-                                  <span className="font-semibold text-[#2c1810]">{member ? member.name : "Crew Member"}</span>{isMultiDay && (<span className="text-[10px] font-semibold text-[#6b5144]">{getCrewAcceptedDates(job, uid).map((d) => formatShortDate(d)).join(", ") || "No days yet"}</span>)
+                                  <span className="font-semibold text-[#2c1810]">{member ? member.name : "Crew Member"}</span>{isMultiDay && (<span className="text-[10px] font-semibold text-[#6b5144]">{getCrewAcceptedDates(job, uid).map((d) => formatShortDate(d)).join(", ") || "No days yet"}</span>)}
                                   <button
                                     type="button"
                                     onClick={() => handleQuickToggleCrewStatus(job, uid)}
