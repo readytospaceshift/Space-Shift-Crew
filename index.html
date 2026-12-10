@@ -1060,7 +1060,7 @@
             </div>
           </header>
 
-          {alertsOpen && (<div className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm flex items-start justify-center p-4" onClick={() => setAlertsOpen(false)}><div className="bg-[#faf6f0] text-[#2c1810] w-full max-w-md rounded-2xl shadow-2xl border border-[#c4883e]/40 mt-16 overflow-hidden" onClick={(e) => e.stopPropagation()}><div className="flex items-center justify-between px-4 py-3 bg-[#2c1810] text-[#faf6f0]"><h3 className="font-cinzel text-sm font-semibold tracking-wider uppercase">Alerts</h3><div className="flex items-center gap-2"><button type="button" onClick={markAllNotificationsRead} className="text-[11px] font-semibold text-[#e8b878] underline">Mark all read</button><button type="button" onClick={() => setAlertsOpen(false)} className="p-1 text-[#e5dac9] hover:text-white" aria-label="Close alerts"><Icon name="x" className="w-4 h-4" /></button></div></div><div className="max-h-[70vh] overflow-y-auto divide-y divide-[#e5dac9]">{visibleNotifications.length === 0 ? (<p className="p-5 text-center text-xs text-[#6b5144]">No alerts yet. New jobs, accepts, declines and time-off requests will show up here.</p>) : visibleNotifications.map((n) => { const isUnread = !(n.readBy || []).includes(userProfile.uid); return (<button key={n.id} type="button" onClick={() => markNotificationRead(n)} className={`w-full text-left px-4 py-3 ${isUnread ? "bg-amber-50" : "bg-white"} hover:bg-[#f4ede2]`}><div className="flex items-start gap-2"><span className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${isUnread ? "bg-[#c4883e]" : "bg-[#dccdb8]"}`} /><div className="min-w-0"><p className="text-xs font-bold text-[#2c1810]">{n.title}</p><p className="text-xs text-[#5c3d2e] mt-0.5 leading-relaxed">{n.body}</p><p className="text-[10px] text-[#8a7060] mt-1">{n.createdAt ? new Date(n.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : ""} at {n.createdAt ? new Date(n.createdAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : ""}{isUnread ? " • Unread — tap to mark read" : ""}</p></div></div></button>); })}</div></div></div>)} {toastMsg && (
+          {alertsOpen && (<div className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm flex items-start justify-center p-4" onClick={() => setAlertsOpen(false)}><div className="bg-[#faf6f0] text-[#2c1810] w-full max-w-md rounded-2xl shadow-2xl border border-[#c4883e]/40 mt-16 overflow-hidden" onClick={(e) => e.stopPropagation()}><div className="flex items-center justify-between px-4 py-3 bg-[#2c1810] text-[#faf6f0]"><h3 className="font-cinzel text-sm font-semibold tracking-wider uppercase">Alerts</h3><div className="flex items-center gap-2"><button type="button" onClick={handleMarkAllNotificationsRead} className="text-[11px] font-semibold text-[#1565C0] hover:underline">Mark all read</button><button type="button" onClick={handleClearNotifications} className="text-[11px] font-semibold text-[#C62828] hover:underline">Clear</button></div><div className="flex items-center gap-2"><button type="button" onClick={markAllNotificationsRead} className="text-[11px] font-semibold text-[#e8b878] underline">Mark all read</button><button type="button" onClick={() => setAlertsOpen(false)} className="p-1 text-[#e5dac9] hover:text-white" aria-label="Close alerts"><Icon name="x" className="w-4 h-4" /></button></div></div><div className="max-h-[70vh] overflow-y-auto divide-y divide-[#e5dac9]">{visibleNotifications.length === 0 ? (<p className="p-5 text-center text-xs text-[#6b5144]">No alerts yet. New jobs, accepts, declines and time-off requests will show up here.</p>) : visibleNotifications.map((n) => { const isUnread = !(n.readBy || []).includes(userProfile.uid); return (<button key={n.id} type="button" onClick={() => markNotificationRead(n)} className={`w-full text-left px-4 py-3 ${isUnread ? "bg-amber-50" : "bg-white"} hover:bg-[#f4ede2]`}><div className="flex items-start gap-2"><span className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${isUnread ? "bg-[#c4883e]" : "bg-[#dccdb8]"}`} /><div className="min-w-0"><p className="text-xs font-bold text-[#2c1810]">{n.title}</p><p className="text-xs text-[#5c3d2e] mt-0.5 leading-relaxed">{n.body}</p><p className="text-[10px] text-[#8a7060] mt-1">{n.createdAt ? new Date(n.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : ""} at {n.createdAt ? new Date(n.createdAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : ""}{isUnread ? " • Unread — tap to mark read" : ""}</p></div></div></button>); })}</div></div></div>)} {toastMsg && (
             <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-[#2c1810] text-[#faf6f0] border border-[#c4883e] px-4 py-2 rounded-full shadow-xl text-xs font-medium flex items-center gap-2">
               <span className="text-[#c4883e]">◆</span>
               <span>{toastMsg}</span>
@@ -1137,7 +1137,7 @@
                   <OwnerTimeOffView
                     timeOffList={timeOffList}
                     crewRoster={crewRoster}
-                    onDecision={handleTimeOffDecision}
+                    onDecision={handleTimeOffDecision} onDeleteRequest={handleDeleteTimeOffRequest}
                   />
                 )}
                 {activeTab === "calendar" && (
@@ -2906,7 +2906,7 @@
                         )}
 
                         {isRosterDrawerOpen && (
-                          <div className="bg-[#faf6f0] rounded-xl p-3 border border-[#c4883e]/40 space-y-3 mt-2">{isMultiDay && (<div className="bg-white rounded-xl border border-[#e5dac9] p-2.5 space-y-1"><p className="text-[10px] font-bold uppercase tracking-wider text-[#6b5144]">Who is coming each day</p>{wDates.map((d) => { const dayNames = (job.assignedCrewIds || []).filter((id) => getEffectiveDayResponse(job, id, d) === "accepted").map((id) => { const u = crewMap[id] || crewRoster.find((x) => x.uid === id || x.id === id) || { name: "Crew Member" }; return u ? (u.name || u.email || "Crew") : id; }); const dayCount = getDayAcceptedCount(job, d); return (<div key={d} className="flex items-center justify-between gap-2 text-xs"><span className="font-bold text-[#2c1810]">{formatDateWithWeekday(d)}</span><span className="text-[#6b5144] font-semibold text-right">{dayNames.length > 0 ? dayNames.join(", ") : "No one confirmed yet"} ({dayCount}/{job.maxWorkers || "∞"})</span></div>); })}</div>)}
+                          <div className="bg-[#faf6f0] rounded-xl p-3 border border-[#c4883e]/40 space-y-3 mt-2">{isMultiDay && (<div className="bg-white rounded-xl border border-[#e5dac9] p-2.5 space-y-1"><p className="text-[10px] font-bold uppercase tracking-wider text-[#6b5144]">Who is coming each day</p>{(() => { const declinedUids = Object.keys(job.responses || {}).filter((uid) => job.responses[uid] === "declined"); const dayDeclines = []; (getJobWorkingDates(job) || []).forEach((date) => { Object.keys(job.dayResponses || {}).forEach((uid) => { if ((job.dayResponses[uid] || {})[date] === "declined" && (job.responses || {})[uid] !== "declined") dayDeclines.push({ uid: uid, date: date }); }); }); if (declinedUids.length === 0 && dayDeclines.length === 0) return null; const nameFor = (uid) => { const m = crewRoster.find((x) => x.uid === uid || x.id === uid); return m ? (m.name || m.email || "Crew Member") : "Crew Member"; }; return (<div className="mt-2"><p className="text-[11px] font-bold text-[#C62828] uppercase tracking-wide">Declined</p>{declinedUids.map((uid) => (<p key={uid} className="text-[12px] text-[#5d4037]">{nameFor(uid)} — declined this job</p>))}{dayDeclines.map((d) => (<p key={d.uid + d.date} className="text-[12px] text-[#5d4037]">{nameFor(d.uid)} — declined {formatShortDate(d.date)}</p>))}</div>); })()}{wDates.map((d) => { const dayNames = (job.assignedCrewIds || []).filter((id) => getEffectiveDayResponse(job, id, d) === "accepted").map((id) => { const u = crewMap[id] || crewRoster.find((x) => x.uid === id || x.id === id) || { name: "Crew Member" }; return u ? (u.name || u.email || "Crew") : id; }); const dayCount = getDayAcceptedCount(job, d); return (<div key={d} className="flex items-center justify-between gap-2 text-xs"><span className="font-bold text-[#2c1810]">{formatDateWithWeekday(d)}</span><span className="text-[#6b5144] font-semibold text-right">{dayNames.length > 0 ? dayNames.join(", ") : "No one confirmed yet"} ({dayCount}/{job.maxWorkers || "∞"})</span></div>); })}</div>)}
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <div>
                                 <p className="text-[10px] font-bold uppercase tracking-wider text-[#2c1810]">
@@ -3188,7 +3188,7 @@
           address: address.trim(),
           siteNotes: siteNotes.trim(),
           tasks: tasksText.split("\n").map((t) => t.trim()).filter(Boolean),
-          notes: notes.trim(),
+          notes: notes.trim(), photoFolderLink: photoFolderLink.trim(),
           assignedCrewIds,
           responses: nextResponses
         });
@@ -3200,7 +3200,7 @@
           <div className="bg-[#faf6f0] text-[#2c1810] w-full max-w-lg max-h-[92vh] rounded-t-3xl sm:rounded-2xl shadow-2xl border border-[#c4883e]/40 flex flex-col overflow-hidden">
             <div className="bg-[#2c1810] text-[#faf6f0] px-5 py-4 flex items-center justify-between">
               <h3 className="font-cinzel text-base font-semibold tracking-wider uppercase">
-                {job ? "Edit Louisville Job" : "Schedule New Job"}
+                {isDuplicate ? "Duplicate Job" : job ? "Edit Louisville Job" : "Schedule New Job"}
               </h3>
               <button onClick={onClose} className="p-1.5 rounded-lg text-[#e5dac9] hover:text-white">
                 <Icon name="x" className="w-5 h-5" />
@@ -3930,10 +3930,10 @@
                     <div>
                       <p className="font-cinzel text-base font-semibold text-[#2c1810]">{member.name}</p>
                       <p className="text-xs text-[#6b5144]">{member.email}</p>
-                      {member.phone && <p className="text-xs text-[#8f5f24] font-medium mt-0.5">{member.phone}</p>}
+                      {member.phone && <p className="text-xs text-[#8f5f24] font-medium mt-0.5">{member.phone}</p>}{!member.isOwner && (member.email || "").toLowerCase() !== OWNER_EMAIL && onDeleteMember && (<button type="button" onClick={() => { if (window.confirm("Are you sure? This removes " + member.name + " from the crew roster")) onDeleteMember(member); }} className="text-[11px] font-semibold text-[#C62828] hover:underline mt-1">Remove</button>)}
                     </div>
                     <span className="text-[11px] font-semibold px-3 py-1 rounded-full bg-[#f4ede2] text-[#2c1810] border border-[#e5dac9]">
-                      {assignedCount} {assignedCount === 1 ? "Job" : "Jobs"}
+                      {assignedCount} {assignedCount === 1 ? "Job" : "Jobs"}{declinedCount > 0 && (<span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#ffebee] text-[#C62828] border border-[#ffcdd2] ml-1">{declinedCount} Declined</span>)}
                     </span>
                   </div>
                 );
