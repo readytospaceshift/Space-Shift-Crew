@@ -146,7 +146,23 @@
       { idx: 6, short: "Sat", label: "Saturday" }
     ];
 
-    const OWNER_EMAIL = "readytospaceshift@gmail.com"; try { if (window.emailjs) window.emailjs.init("F6AkRWZYxit3twQxw"); } catch (err) { console.warn("EmailJS init failed", err); } function isSendableAlertEmail(email) {   if (!email || typeof email !== "string") return false;   const e = email.trim().toLowerCase();   if (!e || e.indexOf("@") < 0) return false;   const domain = e.split("@").pop();   if (!domain || domain.indexOf(".") < 0) return false;   if (domain === "example.com" || domain.endsWith(".example.com") || domain === "test.com" || domain.endsWith(".test.com") || domain === "invalid" || domain.endsWith(".invalid") || domain.endsWith(".test")) return false;   return true; } function sendEmailAlert(toEmail, subject, message) {   if (!isSendableAlertEmail(toEmail)) { console.log("Skipping email alert - undeliverable recipient:", toEmail); return; } try { if (!toEmail || !window.emailjs || typeof window.emailjs.send !== "function") return; window.emailjs.send("service_ekah4ym", "template_dzzy97s", {to_email: toEmail, subject: subject, message: message, from_name: "Space Shift Crew"}).catch((err) => console.warn("EmailJS send failed", err)); } catch (err) { console.warn("EmailJS send failed", err); } }
+    const OWNER_EMAIL = "readytospaceshift@gmail.com";
+
+// Display-only: label the owner account in owner-visible places. Stored names in Firestore are never changed.
+function isOwnerPerson(person) {
+  if (!person) return false;
+  return person.isOwner === true || (person.email || "").toLowerCase() === OWNER_EMAIL || person.role === "owner";
+}
+// In owner views, the owner account shows as "Carey Whitmore (Owner)"; every other person keeps their plain name.
+function displayNameForOwnerView(person, fallbackName) {
+  const name = (person && person.name) || fallbackName || "Crew Member";
+  return isOwnerPerson(person) ? name + " (Owner)" : name;
+}
+// Same label when only a crew id and a stored name string are on hand (time logs, time-off requests, calendar).
+function displayNameForOwnerViewById(roster, uid, fallbackName) {
+  const person = (roster || []).find((c) => c.uid === uid || c.id === uid);
+  return person ? displayNameForOwnerView(person, fallbackName) : (fallbackName || "Crew Member");
+} try { if (window.emailjs) window.emailjs.init("F6AkRWZYxit3twQxw"); } catch (err) { console.warn("EmailJS init failed", err); } function isSendableAlertEmail(email) {   if (!email || typeof email !== "string") return false;   const e = email.trim().toLowerCase();   if (!e || e.indexOf("@") < 0) return false;   const domain = e.split("@").pop();   if (!domain || domain.indexOf(".") < 0) return false;   if (domain === "example.com" || domain.endsWith(".example.com") || domain === "test.com" || domain.endsWith(".test.com") || domain === "invalid" || domain.endsWith(".invalid") || domain.endsWith(".test")) return false;   return true; } function sendEmailAlert(toEmail, subject, message) {   if (!isSendableAlertEmail(toEmail)) { console.log("Skipping email alert - undeliverable recipient:", toEmail); return; } try { if (!toEmail || !window.emailjs || typeof window.emailjs.send !== "function") return; window.emailjs.send("service_ekah4ym", "template_dzzy97s", {to_email: toEmail, subject: subject, message: message, from_name: "Space Shift Crew"}).catch((err) => console.warn("EmailJS send failed", err)); } catch (err) { console.warn("EmailJS send failed", err); } }
 
     const GOOGLE_OAUTH_CLIENT_ID = "890735691721-daaa81ej2a04drfuernb7aev2g15ask8.apps.googleusercontent.com"; const GOOGLE_SCOPES = "https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file"; const CALENDAR_TZ = "America/New_York"; let calendarAccessToken = null; let calendarTokenClient = null; function getCalendarAccessToken(mode) { return new Promise((resolve, reject) => { let settled = false; const done = (fn, val) => { if (!settled) { settled = true; fn(val); } }; const timer = setTimeout(() => { done(reject, new Error("Calendar sign-in timed out")); }, 20000); if (calendarAccessToken) { clearTimeout(timer); return done(resolve, calendarAccessToken); } try { if (!window.google || !google.accounts || !google.accounts.oauth2) { clearTimeout(timer); return done(reject, new Error("Google Identity Services not loaded")); } if (!calendarTokenClient) { calendarTokenClient = google.accounts.oauth2.initTokenClient({ client_id: GOOGLE_OAUTH_CLIENT_ID, scope: GOOGLE_SCOPES, callback: (resp) => { clearTimeout(timer); if (resp && resp.access_token) { calendarAccessToken = resp.access_token; done(resolve, calendarAccessToken); } else { done(reject, new Error((resp && resp.error) || "Calendar sign-in was not completed")); } }, error_callback: () => { clearTimeout(timer); done(reject, new Error("Calendar sign-in failed")); } }); } calendarTokenClient.requestAccessToken({ prompt: mode === "silent" ? "none" : "" }); function calendarApiRequest(method, path, token, body) { return fetch("https://www.googleapis.com/calendar/v3" + path, { method: method, headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined }).then(async (res) => { if (res.status === 204) return null; let data = null; try { data = await res.json(); } catch (e) {} if (res.status === 401) { calendarAccessToken = null; } if (!res.ok) { const err = new Error((data && data.error && data.error.message) || ("Calendar request failed (" + res.status + ")")); err.status = res.status; throw err; } return data; }); } function calendarAttendeesForDay(job, dateISO, crewRoster) { const out = []; const seen = {}; const dayResp = (job.dayResponses && job.dayResponses[dateISO]) || {}; const resp = job.responses || {}; const assigned = job.assignedCrewIds || []; (crewRoster || []).forEach((m) => { if (!m || !m.email) return; const uid = m.uid; let include = false; if (dayResp[uid] === "accepted") include = true; else if (dayResp[uid] === "declined") include = false; else if (resp[uid] === "declined") include = false; else if (resp[uid] === "accepted") include = true; else if (assigned.indexOf(uid) !== -1) include = true; if (include) { const em = String(m.email).toLowerCase(); if (!seen[em]) { seen[em] = true; out.push({ email: m.email }); } } }); return out; } function buildCalendarEventBody(job, dateISO, crewRoster) { const startTime = job.startTime || "09:00"; const endTime = job.endTime || "17:00"; const attendees = calendarAttendeesForDay(job, dateISO, crewRoster); const crewNames = (crewRoster || []).filter((m) => attendees.some((a) => a.email === m.email)).map((m) => m.name || m.email); const lines = ["Space Shift Crew job"]; if (job.address) lines.push("Address: " + job.address); if (job.siteNotes) lines.push("Site notes: " + job.siteNotes); if (Array.isArray(job.tasks) && job.tasks.length) lines.push("Tasks: " + job.tasks.map((t) => t.text || t).join("; ")); if (job.notes) lines.push("Notes: " + job.notes); if (crewNames.length) lines.push("Crew: " + crewNames.join(", ")); const cats = getJobCategories(job); if (cats && cats.length) lines.push("Categories: " + cats.join(", ")); lines.push("Manage this job in the Space Shift Crew app: https://readytospaceshift.github.io/Space-Shift-Crew/"); return { summary: job.title || "Space Shift Crew job", description: lines.join(String.fromCharCode(10)), location: job.address || "", start: { dateTime: dateISO + "T" + startTime + ":00", timeZone: CALENDAR_TZ }, end: { dateTime: dateISO + "T" + endTime + ":00", timeZone: CALENDAR_TZ }, attendees: attendees, extendedProperties: { private: { spaceShiftCrewJobId: job.id || "", spaceShiftCrewDate: dateISO } } }; } async function syncJobToCalendar(job, crewRoster, mode) { try { if (!job || !job.id) return null; const token = await getCalendarAccessToken(mode || "silent"); const dates = getJobWorkingDates(job); const nextEvents = Object.assign({}, job.calendarEvents || {}); let changed = false; for (const dateISO of dates) { const body = buildCalendarEventBody(job, dateISO, crewRoster); const existingId = nextEvents[dateISO]; if (existingId) { try { await calendarApiRequest("PATCH", "/calendars/primary/events/" + encodeURIComponent(existingId) + "?sendUpdates=all", token, body); } catch (e) { if (e && e.status === 404) { const created = await calendarApiRequest("POST", "/calendars/primary/events?sendUpdates=all", token, body); if (created && created.id) { nextEvents[dateISO] = created.id; changed = true; } } else { throw e; } } } else { const created = await calendarApiRequest("POST", "/calendars/primary/events?sendUpdates=all", token, body); if (created && created.id) { nextEvents[dateISO] = created.id; changed = true; } } } for (const dateISO of Object.keys(nextEvents)) { if (dates.indexOf(dateISO) === -1) { try { await calendarApiRequest("DELETE", "/calendars/primary/events/" + encodeURIComponent(nextEvents[dateISO]) + "?sendUpdates=all", token, null); } catch (e) { console.log("[Calendar] Could not delete stale event for " + dateISO + ": " + (e && e.message)); } delete nextEvents[dateISO]; changed = true; } } if (changed) { try { await window.__FB__.updateDoc(window.__FB__.doc(window.__FB__.db, "jobs", job.id), { calendarEvents: nextEvents }); } catch (e) { console.log("[Calendar] Could not save calendar event ids for job " + job.id + ": " + (e && e.message)); } } return nextEvents; } catch (e) { if (e && e.status === 401) { calendarAccessToken = null; } console.log("[Calendar] Calendar sync skipped for job " + (job && job.id) + ": " + (e && e.message)); return null; } } async function deleteJobCalendarEvents(job) { try { if (!job || !job.calendarEvents) return; const token = await getCalendarAccessToken("silent"); const ids = Object.values(job.calendarEvents || {}); for (const eventId of ids) { try { await calendarApiRequest("DELETE", "/calendars/primary/events/" + encodeURIComponent(eventId) + "?sendUpdates=all", token, null); } catch (e) { console.log("[Calendar] Could not delete event " + eventId + ": " + (e && e.message)); } } } catch (e) { console.log("[Calendar] Calendar cleanup skipped for job " + (job && job.id) + ": " + (e && e.message)); } } } catch (e) { clearTimeout(timer); done(reject, e); } }); } function todayISO() {
       const d = new Date();
@@ -2274,7 +2290,7 @@
             >
               <option value="all">All Crew Members</option>
               {crewRoster.map((c) => (
-                <option key={c.uid} value={c.uid}>{c.name}</option>
+                <option key={c.uid} value={c.uid}>{displayNameForOwnerView(c)}</option>
               ))}
             </select>
 
@@ -2301,7 +2317,7 @@
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-[#2c1810]">{log.crewName}</span>
+                        <span className="text-xs font-bold text-[#2c1810]">{displayNameForOwnerViewById(crewRoster, log.crewId, log.crewName)}</span>
                         <span className="text-[11px] text-[#8f5f24] font-semibold">• {formatDisplayDate(log.date)}</span>
                       </div>
                       <h4 className="font-cinzel text-sm font-semibold text-[#2c1810] mt-0.5">{log.jobTitle}</h4>
@@ -2324,7 +2340,7 @@
                     {log.beforePhoto && (
                       <button
                         type="button"
-                        onClick={() => onOpenPhoto({ src: log.beforePhoto, label: `Before — ${log.crewName} (${log.jobTitle})` })}
+                        onClick={() => onOpenPhoto({ src: log.beforePhoto, label: `Before — ${displayNameForOwnerViewById(crewRoster, log.crewId, log.crewName)} (${log.jobTitle})` })}
                         className="text-left group"
                       >
                         <img src={log.beforePhoto} alt="Before" className="w-full h-28 object-cover rounded-xl border border-[#e5dac9] group-hover:opacity-90" />
@@ -2334,7 +2350,7 @@
                     {log.afterPhoto ? (
                       <button
                         type="button"
-                        onClick={() => onOpenPhoto({ src: log.afterPhoto, label: `After — ${log.crewName} (${log.jobTitle})` })}
+                        onClick={() => onOpenPhoto({ src: log.afterPhoto, label: `After — ${displayNameForOwnerViewById(crewRoster, log.crewId, log.crewName)} (${log.jobTitle})` })}
                         className="text-left group"
                       >
                         <img src={log.afterPhoto} alt="After" className="w-full h-28 object-cover rounded-xl border border-[#e5dac9] group-hover:opacity-90" />
@@ -2861,7 +2877,7 @@
                                   key={uid}
                                   className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border bg-[#faf6f0] border-[#e5dac9]"
                                 >
-                                  <span className="font-semibold text-[#2c1810]">{member ? member.name : "Crew Member"}</span>{isMultiDay && (<span className="text-[10px] font-semibold text-[#6b5144]">{getCrewAcceptedDates(job, uid).map((d) => formatShortDate(d)).join(", ") || "No days yet"}</span>)}
+                                  <span className="font-semibold text-[#2c1810]">{member ? displayNameForOwnerView(member) : "Crew Member"}</span>{isMultiDay && (<span className="text-[10px] font-semibold text-[#6b5144]">{getCrewAcceptedDates(job, uid).map((d) => formatShortDate(d)).join(", ") || "No days yet"}</span>)}
                                   <button
                                     type="button"
                                     onClick={() => handleQuickToggleCrewStatus(job, uid)}
@@ -2893,7 +2909,7 @@
                         )}
 
                         {isRosterDrawerOpen && (
-                          <div className="bg-[#faf6f0] rounded-xl p-3 border border-[#c4883e]/40 space-y-3 mt-2">{isMultiDay && (<div className="bg-white rounded-xl border border-[#e5dac9] p-2.5 space-y-1"><p className="text-[10px] font-bold uppercase tracking-wider text-[#6b5144]">Who is coming each day</p> {wDates.map((d) => { const dayNames = (job.assignedCrewIds || []).filter((id) => getEffectiveDayResponse(job, id, d) === "accepted").map((id) => { const u = crewMap[id] || crewRoster.find((x) => x.uid === id || x.id === id) || { name: "Crew Member" }; return u ? (u.name || u.email || "Crew") : id; }); const dayCount = getDayAcceptedCount(job, d); return (<div key={d} className="flex items-center justify-between gap-2 text-xs"><span className="font-bold text-[#2c1810]">{formatDateWithWeekday(d)}</span><span className="text-[#6b5144] font-semibold text-right">{dayNames.length > 0 ? dayNames.join(", ") : "No one confirmed yet"} ({dayCount}/{job.maxWorkers || "∞"})</span></div>); })}</div>)}
+                          <div className="bg-[#faf6f0] rounded-xl p-3 border border-[#c4883e]/40 space-y-3 mt-2">{isMultiDay && (<div className="bg-white rounded-xl border border-[#e5dac9] p-2.5 space-y-1"><p className="text-[10px] font-bold uppercase tracking-wider text-[#6b5144]">Who is coming each day</p> {wDates.map((d) => { const dayNames = (job.assignedCrewIds || []).filter((id) => getEffectiveDayResponse(job, id, d) === "accepted").map((id) => { const u = crewMap[id] || crewRoster.find((x) => x.uid === id || x.id === id) || { name: "Crew Member" }; return u ? displayNameForOwnerView(u, u.email || "Crew") : id; }); const dayCount = getDayAcceptedCount(job, d); return (<div key={d} className="flex items-center justify-between gap-2 text-xs"><span className="font-bold text-[#2c1810]">{formatDateWithWeekday(d)}</span><span className="text-[#6b5144] font-semibold text-right">{dayNames.length > 0 ? dayNames.join(", ") : "No one confirmed yet"} ({dayCount}/{job.maxWorkers || "∞"})</span></div>); })}</div>)}
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <div>
                                 <p className="text-[10px] font-bold uppercase tracking-wider text-[#2c1810]">
@@ -2945,7 +2961,7 @@
                                       key={member.uid}
                                       className="bg-white px-3 py-2 rounded-xl border border-[#e5dac9] flex items-center justify-between gap-2 text-xs"
                                     >
-                                      <span className="font-semibold text-[#2c1810]">{member.name}</span>
+                                      <span className="font-semibold text-[#2c1810]">{displayNameForOwnerView(member)}</span>
                                       <div className="flex items-center gap-1.5">
                                         <button
                                           type="button"
@@ -3524,7 +3540,7 @@
                             className="w-full text-left flex items-center justify-between"
                           >
                             <div>
-                              <p className="text-xs font-bold">{member.name}</p>
+                              <p className="text-xs font-bold">{displayNameForOwnerView(member)}</p>
                               {conflict && (
                                 <p className={`text-[10px] mt-0.5 flex items-center gap-1 ${selected ? "text-amber-300" : "text-amber-700"}`}>
                                   <Icon name="alert-triangle" className="w-3 h-3" />
@@ -3620,7 +3636,7 @@
               <div className="space-y-1.5">
                 {recurringCrew.map((member) => (
                   <div key={member.uid} className="bg-white rounded-xl px-3 py-2 border border-[#e5dac9] flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="font-bold text-[#2c1810]">{member.name}</span>
+                    <span className="font-bold text-[#2c1810]">{displayNameForOwnerView(member)}</span>
                     <div className="flex flex-wrap gap-1">
                       {(member.recurringOffDays || []).map((r) => {
                         const dLabel = DAYS_OF_WEEK.find((d) => d.idx === r.dayOfWeek)?.short;
@@ -3650,7 +3666,7 @@
                 <div key={req.id} className="bg-white rounded-2xl border border-[#c4883e]/50 p-4 shadow-sm space-y-3">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <p className="font-cinzel text-base font-semibold text-[#2c1810]">{req.crewName}</p>
+                      <p className="font-cinzel text-base font-semibold text-[#2c1810]">{displayNameForOwnerViewById(crewRoster, req.crewId, req.crewName)}</p>
                       <p className="text-xs font-semibold text-[#8f5f24] mt-0.5">
                         {req.startDate === req.endDate
                           ? formatDisplayDate(req.startDate)
@@ -3693,7 +3709,7 @@
                 <div key={req.id} className="bg-white/80 rounded-2xl border border-[#e5dac9] p-3.5 flex items-center justify-between gap-3">
                   <div>
                     <p className="text-xs font-bold text-[#2c1810]">
-                      {req.crewName} •{" "}
+                      {displayNameForOwnerViewById(crewRoster, req.crewId, req.crewName)} •{" "}
                       <span className="font-normal text-[#6b5144]">
                         {req.startDate === req.endDate
                           ? formatDisplayDate(req.startDate)
@@ -3739,6 +3755,7 @@
           .map((r) => ({
             id: r.id,
             crewName: r.crewName,
+        crewId: r.crewId,
             windowText: formatTimeWindow(r),
             status: r.status
           }));
@@ -3752,6 +3769,7 @@
             recurring.push({
               id: `rec-${member.uid}-${dow}`,
               crewName: member.name,
+          crewId: member.uid,
               windowText: formatTimeWindow(match),
               status: "recurring"
             });
@@ -3849,7 +3867,7 @@
                 <div className="space-y-1.5">
                   {selectedOff.map((o) => (
                     <div key={o.id} className="bg-white rounded-xl px-3 py-2 border border-[#e5dac9] flex items-center justify-between text-xs">
-                      <span className="font-bold text-[#2c1810]">{o.crewName}</span>
+                      <span className="font-bold text-[#2c1810]">{displayNameForOwnerViewById(crewRoster, o.crewId, o.crewName)}</span>
                       <span className="text-[11px] font-semibold text-[#8f5f24]">
                         {o.windowText} ({o.status === "recurring" ? "Weekly" : o.status})
                       </span>
@@ -3915,7 +3933,7 @@
                 return (
                   <div key={member.uid} className="bg-white rounded-2xl border border-[#e5dac9] p-4 flex items-center justify-between gap-3">
                     <div>
-                      <p className="font-cinzel text-base font-semibold text-[#2c1810]">{member.name}</p>
+                      <p className="font-cinzel text-base font-semibold text-[#2c1810]">{displayNameForOwnerView(member)}</p>
                       <p className="text-xs text-[#6b5144]">{member.email}</p>
                       {member.phone && <p className="text-xs text-[#8f5f24] font-medium mt-0.5">{member.phone}</p>}{!member.isOwner && (member.email || "").toLowerCase() !== OWNER_EMAIL && onDeleteMember && (<button type="button" onClick={() => { if (window.confirm("Are you sure? This removes " + member.name + " from the crew roster")) onDeleteMember(member); }} className="text-[11px] font-semibold text-[#C62828] hover:underline mt-1">Remove</button>)}
                     </div>
