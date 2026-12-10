@@ -1064,8 +1064,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                     Switch to Owner
                   </button>
                 )}
-                <button
-                  onClick={handleSignOut}
+                {isTrueOwner && (<button type="button" onClick={() => { getCalendarAccessToken("interactive").then(() => { showToast("Google Calendar connected"); }).catch(() => { showToast("Calendar sign-in not completed"); }); }} className="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-[#c4883e]/20 text-[#f3c78b] border border-[#c4883e]/40 hover:bg-[#c4883e]/30 transition whitespace-nowrap">Connect Calendar</button>)}<button onClick={handleSignOut}
                   title="Sign Out"
                   className="p-2 rounded-lg text-[#e5dac9] hover:text-white hover:bg-[#3e2318] transition"
                 >
