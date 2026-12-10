@@ -283,7 +283,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
       return `${hrs}h ${String(mins).padStart(2, "0")}m`;
     }
 
-    function compressImageFile(file, maxWidth = 720, quality = 0.68) {
+    function ensureGoogleIdentityServices() {   return new Promise((resolve, reject) => {     if (window.google && window.google.accounts && window.google.accounts.oauth2) { resolve(); return; }     const src = "https://accounts.google.com/gsi/client";     let done = false;     const timer = setTimeout(() => { if (!done) { done = true; if (window.google && window.google.accounts && window.google.accounts.oauth2) resolve(); else reject(new Error("Google sign-in script could not be loaded. Please check your connection and try again.")); } }, 15000);     const onLoad = () => { if (!done) { done = true; clearTimeout(timer); resolve(); } };     const onError = () => { if (!done) { done = true; clearTimeout(timer); reject(new Error("Google sign-in script could not be loaded. Please check your connection and try again.")); } };     const existing = document.querySelector('script[src="' + src + '"]');     if (existing) { existing.addEventListener("load", onLoad); existing.addEventListener("error", onError); return; }     const s = document.createElement("script");     s.src = src;     s.async = true;     s.defer = true;     s.onload = onLoad;     s.onerror = onError;     document.head.appendChild(s);   }); } function compressImageFile(file, maxWidth = 720, quality = 0.68) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = (e) => {
@@ -1064,7 +1064,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                     Switch to Owner
                   </button>
                 )}
-                {isTrueOwner && (<button type="button" onClick={() => { getCalendarAccessToken("interactive").then(() => { showToast("Google Calendar connected"); }).catch(() => { showToast("Calendar sign-in not completed"); }); }} className="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-[#c4883e]/20 text-[#f3c78b] border border-[#c4883e]/40 hover:bg-[#c4883e]/30 transition whitespace-nowrap">Connect Calendar</button>)}<button onClick={handleSignOut}
+                {isTrueOwner && (<button type="button" onClick={() => { ensureGoogleIdentityServices().then(() => getCalendarAccessToken("interactive")).then(() => { showToast("Google Calendar connected"); }).catch((err) => { showToast("Could not connect Google Calendar: " + (err && err.message ? err.message : "sign-in did not complete")); }); }} className="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-[#c4883e]/20 text-[#f3c78b] border border-[#c4883e]/40 hover:bg-[#c4883e]/30 transition whitespace-nowrap">Connect Calendar</button>)}<button onClick={handleSignOut}
                   title="Sign Out"
                   className="p-2 rounded-lg text-[#e5dac9] hover:text-white hover:bg-[#3e2318] transition"
                 >
