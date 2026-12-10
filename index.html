@@ -66,7 +66,7 @@
       getFirestore,
       collection,
       doc,
-      getDoc,
+      getDoc, getDocs,
       setDoc,
       addDoc,
       updateDoc,
@@ -96,7 +96,7 @@
       onAuthStateChanged,
       collection,
       doc,
-      getDoc,
+      getDoc, getDocs,
       setDoc,
       addDoc,
       updateDoc,
@@ -865,7 +865,7 @@
         showToast("Job roster & spots updated");
       };
 
-      const handleClockIn = async ({ jobId, jobTitle, beforePhoto }) => {
+      const handleClockIn = async ({ jobId, jobTitle, beforePhoto }) => { const _clockJob = (jobs || []).find((j) => j.id === jobId); if (!_clockJob || getCrewAcceptedDates(_clockJob, userProfile?.uid).length === 0) { showToast("You can only clock in for a job you have accepted."); return; }
         const logPayload = {
           jobId,
           jobTitle,
@@ -1644,7 +1644,7 @@
 
       useEffect(() => {
         if (jobs.length > 0 && (!selectedJobId || !jobs.some((j) => j.id === selectedJobId))) {
-          setSelectedJobId(acceptedJobs[0].id);
+          setSelectedJobId(jobs[0].id);
         }
       }, [jobs, selectedJobId]);
 
@@ -1964,7 +1964,7 @@
       );
     }
 
-    function CrewTimeClockView({ jobs, timeLogs, onClockIn, onClockOut, onOpenPhoto }) {
+    function CrewTimeClockView({ jobs, currentUid, timeLogs, onClockIn, onClockOut, onOpenPhoto }) {
       const activeShift = timeLogs.find((l) => !l.clockOutAt);
       const completedLogs = timeLogs.filter((l) => Boolean(l.clockOutAt)); const acceptedJobs = (jobs || []).filter((job) => getCrewAcceptedDates(job, currentUid).length > 0);
 
@@ -2103,7 +2103,7 @@
             <form onSubmit={submitClockIn} className="bg-white rounded-2xl border border-[#e5dac9] p-5 shadow-sm space-y-4">
               <h3 className="font-cinzel text-base font-semibold text-[#2c1810]">♦ Start a Shift</h3>
 
-              {jobs.length === 0 ? (
+              {acceptedJobs.length === 0 ? (
                 <p className="text-xs text-[#6b5144]">You don't have any accepted jobs to clock into yet — accept a job from Available Jobs first.</p>
               ) : (
                 <>
@@ -2116,7 +2116,7 @@
                       onChange={(e) => setSelectedJobId(e.target.value)}
                       className="w-full px-3.5 py-2.5 rounded-xl bg-[#faf6f0] border border-[#dccdb8] text-xs font-semibold focus:outline-none focus:border-[#c4883e]"
                     >
-                      {jobs.map((j) => (
+                      {acceptedJobs.map((j) => (
                         <option key={j.id} value={j.id}>
                           {formatJobDateRange(j)} — {j.title}
                         </option>
@@ -2373,7 +2373,7 @@
       );
     }
 
-    function CrewTimeOffView({ timeOffList, recurringOffDays, onSubmitRequest, onSaveRecurring }) {
+    function CrewTimeOffView({ timeOffList, recurringOffDays, onSubmitRequest, onSaveRecurring, onCancelRequest }) {
       const [startDate, setStartDate] = useState(addDaysISO(todayISO(), 3));
       const [endDate, setEndDate] = useState(addDaysISO(todayISO(), 3));
       const [isAllDay, setIsAllDay] = useState(true);
