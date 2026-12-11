@@ -516,7 +516,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
       const [userProfile, setUserProfile] = useState(null); const [calendarUiTick, setCalendarUiTick] = useState(0);
       const [authLoading, setAuthLoading] = useState(true);
       const [authError, setAuthError] = useState("");
-      const [toastMsg, setToastMsg] = useState("");
+      const [toastMsg, setToastMsg] = useState(""); const [pushStatus, setPushStatus] = useState("not-enabled"); const [pushMessage, setPushMessage] = useState("");
       const [ownerCrewPreview, setOwnerCrewPreview] = useState(false);
 
       const [jobs, setJobs] = useState([]); const [jobsLoaded, setJobsLoaded] = useState(false); const calendarReconcileRef = useRef({ signature: "" }); useEffect(() => { const ownerEmail = ((userProfile && userProfile.email) || (authUser && authUser.email) || "").toLowerCase(); if (ownerEmail !== OWNER_EMAIL || !jobsLoaded) return; const signature = jobs.map((j) => j.id + "|" + (j.date || "") + "|" + (j.endDate || "") + "|" + JSON.stringify(j.workingDates || []) + "|" + JSON.stringify(j.responses || {}) + "|" + JSON.stringify(j.dayResponses || {}) + "|" + JSON.stringify(j.assignedCrewIds || [])).join("~") + "|" + crewRoster.map((m) => m.uid + ":" + (m.email || "")).join(","); if (calendarReconcileRef.current.signature === signature) return; calendarReconcileRef.current.signature = signature; const timer = setTimeout(() => { jobs.forEach((j) => { (typeof syncJobToCalendar === "function" ? syncJobToCalendar : function () { return null; })(j, crewRoster, "silent"); }); }, 2000); return () => clearTimeout(timer); }, [jobs, crewRoster, userProfile, authUser, jobsLoaded]);
