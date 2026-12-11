@@ -1129,7 +1129,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                     onUpdateRoster={handleOwnerUpdateRoster}
                   />
                 )}
-                {activeTab === "board" && (
+                {activeTab === "settings" && (<SettingsView notificationPrefs={userProfile ? userProfile.notificationPrefs : null} pushStatus={pushStatus} pushMessage={pushMessage} onEnablePush={enablePushNotifications} onTogglePref={handleToggleNotificationPref} />)}{activeTab === "board" && (
                   <JobBoardView
                     jobs={jobs}
                     jobUpdates={jobUpdates}
@@ -1175,7 +1175,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                     onOpenBoard={() => setActiveTab("board")}
                   />
                 )}
-                {activeTab === "board" && (
+                {activeTab === "settings" && (<SettingsView notificationPrefs={userProfile ? userProfile.notificationPrefs : null} pushStatus={pushStatus} pushMessage={pushMessage} onEnablePush={enablePushNotifications} onTogglePref={handleToggleNotificationPref} />)}{activeTab === "board" && (
                   <JobBoardView
                     jobs={jobs}
                     jobUpdates={jobUpdates}
@@ -1210,7 +1210,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
             {isOwner ? (
               <div className="grid grid-cols-6 gap-0.5">
                 <NavBtn active={activeTab === "jobs"} onClick={() => setActiveTab("jobs")} icon="briefcase" label="Jobs" />
-                <NavBtn active={activeTab === "board"} onClick={() => setActiveTab("board")} icon="message-square" label="Job Board" />
+                <NavBtn active={activeTab === "board"} onClick={() => setActiveTab("board")} icon="message-square" label="Job Board" /> <NavBtn active={activeTab === "settings"} onClick={() => setActiveTab("settings")} icon="settings" label="Settings" />
                 <NavBtn active={activeTab === "clock"} onClick={() => setActiveTab("clock")} icon="camera" label="Hours" />
                 <NavBtn active={activeTab === "timeoff"} onClick={() => setActiveTab("timeoff")} icon="calendar-off" label="Time Off" badge={pendingRequestsCount} />
                 <NavBtn active={activeTab === "calendar"} onClick={() => setActiveTab("calendar")} icon="calendar-days" label="Calendar" />
@@ -1219,7 +1219,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
             ) : (
               <div className="grid grid-cols-5 gap-1">
                 <NavBtn active={activeTab === "available"} onClick={() => setActiveTab("available")} icon="calendar-days" label="Available Jobs" /><NavBtn active={activeTab === "jobs"} onClick={() => setActiveTab("jobs")} icon="briefcase" label="My Jobs" />
-                <NavBtn active={activeTab === "board"} onClick={() => setActiveTab("board")} icon="message-square" label="Job Board" />
+                <NavBtn active={activeTab === "board"} onClick={() => setActiveTab("board")} icon="message-square" label="Job Board" /> <NavBtn active={activeTab === "settings"} onClick={() => setActiveTab("settings")} icon="settings" label="Settings" />
                 <NavBtn active={activeTab === "clock"} onClick={() => setActiveTab("clock")} icon="camera" label="Time Clock" badge={activeShift ? 1 : 0} />
                 <NavBtn active={activeTab === "timeoff"} onClick={() => setActiveTab("timeoff")} icon="calendar-off" label="Time Off" />
               </div>
@@ -1634,7 +1634,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
       );
     }
 
-    function JobBoardView({ jobs, jobUpdates, isOwner, onPostUpdate, onUpdateSiteNotes, onOpenPhoto, onDeleteUpdate, currentUid }) { const canDeleteUpdate = (upd) => isOwner || (currentUid && upd.authorId && upd.authorId === currentUid);
+    function SettingsView({ notificationPrefs, pushStatus, pushMessage, onEnablePush, onTogglePref }) { const prefs = notificationPrefs || {}; const isOn = (key) => prefs[key] !== false; const perm = (typeof Notification !== "undefined" && Notification.permission) || "default"; const statusText = pushStatus === "enabled" ? "Enabled on this device" : perm === "denied" ? "Blocked by browser" : pushStatus === "unsupported" ? "Not supported in this browser" : "Not enabled"; const types = [["newJob", "New job available", ""], ["spotOpen", "A spot opens up", ""], ["jobAccepted", "Crew accepts a job", "Owner alert"], ["jobDeclined", "Crew declines a job", "Owner alert"], ["clockIn", "Crew clocks in", "Owner alert"], ["clockOut", "Crew clocks out", "Owner alert"], ["photoSubmitted", "Crew submits a clock photo", "Owner alert"], ["jobChanged", "A job is changed", "Owner alert"], ["timeOffRequest", "Crew requests time off", "Owner alert"], ["timeOffDecision", "Time off approved/denied", ""], ["jobBoard", "New Job Board post", ""]]; return (<div><SectionTitle icon="settings">Notification Settings</SectionTitle><Card className="mb-4"><div className="font-semibold mb-1">Push notifications</div><p className="text-sm text-[#8a7a5c] mb-2">Status: {statusText}</p><p className="text-sm text-[#8a7a5c] mb-3">On iPhone, first add this app to your Home Screen (Share &gt; Add to Home Screen), then open it from there and enable push.</p><button onClick={onEnablePush} className="px-4 py-2 rounded-full bg-[#8a6d2b] text-white text-sm font-semibold">Enable push notifications</button>{pushMessage ? (<p className="text-sm mt-2">{pushMessage}</p>) : null}</Card><Card><div className="font-semibold mb-1">Notification types</div><p className="text-sm text-[#8a7a5c] mb-3">Choose which notifications you receive. All types are on unless you turn one off.</p>{types.map(([key, label, tag]) => (<label key={key} className="flex items-center justify-between gap-3 py-2 border-b border-[#efe7d6] last:border-b-0"><span className="text-sm">{label}{tag ? (<span className="ml-2 text-xs text-[#8a7a5c]">({tag})</span>) : null}</span><input type="checkbox" checked={isOn(key)} onChange={(e) => onTogglePref(key, e.target.checked)} className="w-5 h-5 accent-[#8a6d2b]" /></label>))}</Card></div>); } function JobBoardView({ jobs, jobUpdates, isOwner, onPostUpdate, onUpdateSiteNotes, onOpenPhoto, onDeleteUpdate, currentUid }) { const canDeleteUpdate = (upd) => isOwner || (currentUid && upd.authorId && upd.authorId === currentUid);
       const [selectedJobId, setSelectedJobId] = useState("");
       const [postType, setPostType] = useState("progress");
       const [postText, setPostText] = useState("");
