@@ -2,7 +2,7 @@
   "name": "space-shift-crew-functions",
   "description": "Cloud Functions that send Firebase Cloud Messaging push notifications for Space Shift Crew.",
   "engines": {
-    "node": "20"
+    "node": "22"
   },
   "main": "index.js",
   "dependencies": {
