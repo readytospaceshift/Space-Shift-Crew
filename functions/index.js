@@ -69,6 +69,7 @@ exports.sendPushOnNotification = onDocumentCreated(
         .filter((u) => notification.audience === "all" || !isOwnerUser(u))
         .map((u) => u.uid);
     }
+
     // Never notify a user about their own action.
     recipientUids = [...new Set(recipientUids)].filter((uid) => uid && uid !== authorUid);
 
@@ -80,11 +81,13 @@ exports.sendPushOnNotification = onDocumentCreated(
         result.skipped.push({ uid, reason: "no-user" });
         continue;
       }
+
       const prefs = user.notificationPrefs || {};
       if (prefs[type] === false) {
         result.skipped.push({ uid, reason: "pref-off" });
         continue;
       }
+
       const tokens = Array.isArray(user.fcmTokens) ? user.fcmTokens.filter(Boolean) : [];
       if (tokens.length === 0) {
         result.skipped.push({ uid, reason: "no-tokens" });
@@ -95,6 +98,11 @@ exports.sendPushOnNotification = onDocumentCreated(
         tokens,
         notification: { title, body },
         data: { type, jobId: String(jobId) },
+        webpush: {
+          headers: { Urgency: "high" },
+          notification: { icon: "https://readytospaceshift.github.io/Space-Shift-Crew/icon-192.png" },
+          fcmOptions: { link: "https://readytospaceshift.github.io/Space-Shift-Crew/" },
+        },
       });
       result.sent += response.successCount;
       result.failed += response.failureCount;
