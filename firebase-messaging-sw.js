@@ -15,12 +15,15 @@ firebase.initializeApp({
   measurementId: "G-X3Z8NW9M8G"
 });
 
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
+
 const messaging = firebase.messaging();
 
 messaging.onBackgroundMessage(function (payload) {
   const title = (payload && payload.notification && payload.notification.title) || "Space Shift Crew";
   const body = (payload && payload.notification && payload.notification.body) || "";
-  const options = { body: body, data: (payload && payload.data) || {} };
+  const options = { body: body, data: (payload && payload.data) || {}, icon: "/Space-Shift-Crew/icon-192.png", badge: "/Space-Shift-Crew/icon-192.png" };
   return self.registration.showNotification(title, options);
 });
 
