@@ -518,7 +518,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
     function sscIsStandalone() { try { return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || !!navigator.standalone; } catch (e) { return false; } }
     function sscIsIOS() { try { var ua = navigator.userAgent || ""; return /iphone|ipad|ipod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); } catch (e) { return false; } }
     const TOUR_STEPS = [
-      { tab: "available", target: "job-board", fallback: "nav-available", title: "Your Job Board", text: "All your jobs live here — upcoming, past, and anything waiting on your response is flagged on the card." },
+      { tab: "available", target: "job-board", fallback: "nav-available", title: "Available Jobs", text: "All the open jobs live here. Anything waiting on your response is flagged right on the card — and shifts you've claimed sit under My Jobs, next door." },
       { tab: "available", target: "job-card", fallback: "nav-available", title: "Accept or Decline", text: "Tap Accept to take a job, Decline if you can't. Multi-day job? Pick just the days that work." },
       { tab: "clock", target: "nav-clock", fallback: null, title: "Time Clock", text: "When you arrive, clock in with a before photo. When you leave, clock out with an after photo — that's how your hours are captured." },
       { tab: "timeoff", target: "nav-timeoff", fallback: null, title: "Time Off & Availability", text: "Request days off here, and set your regular weekly days off so Carey sees them when scheduling.", actionLabel: "Set my days off now →" },
