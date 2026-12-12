@@ -96,12 +96,22 @@ exports.sendPushOnNotification = onDocumentCreated(
 
       const response = await admin.messaging().sendEachForMulticast({
         tokens,
-        notification: { title, body },
-        data: { type, jobId: String(jobId) },
+        // Data-only payload (no `notification` block): the app's service worker
+        // is the single display path and calls showNotification itself. Sending
+        // a notification payload too made Chrome auto-display a second copy of
+        // every alert. Title/body/icon ride in `data`; the SW reads them from
+        // payload.data. notificationId lets the SW set a notification `tag`
+        // so any duplicate delivery collapses instead of stacking.
+        data: {
+          title,
+          body,
+          type,
+          jobId: String(jobId),
+          notificationId: (event.params && event.params.notificationId) || "",
+          icon: "https://readytospaceshift.github.io/Space-Shift-Crew/icon-192.png",
+        },
         webpush: {
           headers: { Urgency: "high" },
-          notification: { icon: "https://readytospaceshift.github.io/Space-Shift-Crew/icon-192.png" },
-          fcmOptions: { link: "https://readytospaceshift.github.io/Space-Shift-Crew/" },
         },
       });
       result.sent += response.successCount;
