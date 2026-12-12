@@ -462,7 +462,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
       return (
         <div className="flex items-center justify-center gap-2 my-3">
           <span className="h-[1px] w-10 bg-[#c4883e]/40" />
-          <span className="text-[#c4883e] text-[10px] tracking-[0.25em]">♦ ◆ ♦</span>
+          <span className="text-[#e8b878] text-[10px] tracking-[0.25em]">♦︎ ◆ ♦︎</span>
           <span className="h-[1px] w-10 bg-[#c4883e]/40" />
         </div>
       );
@@ -1110,7 +1110,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="text-[#c4883e] text-xs">♦</span>
+                  <span className="text-[#c4883e] text-xs">♦︎</span>
                   <h1 className="font-cinzel text-base sm:text-lg font-semibold tracking-[0.14em] uppercase truncate">
                     Space Shift Crew
                   </h1>
@@ -1506,7 +1506,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                   disabled={submitting}
                   className="w-full py-3 rounded-xl bg-[#602810] hover:bg-[#743A1C] text-white font-semibold text-xs uppercase tracking-[0.16em] shadow-md transition disabled:opacity-50"
                 >
-                  {submitting ? "Please wait..." : isSignUp ? "♦ Join Space Shift Crew ♦" : "♦ Enter Workspace ♦"}</button> {!isSignUp && (<button type="button" onClick={handleForgotPassword} className="mt-3 w-full text-center text-base font-bold text-[#faf6f0] underline underline-offset-2 hover:text-[#9a6321]">Forgot password?</button>)} {forgotMsg && (<p className="mt-2 text-xs text-center text-green-300">{forgotMsg}</p>)} {forgotError && (<p className="mt-2 text-xs text-center text-red-300">{forgotError}</p>)} <button type="button" className="hidden" aria-hidden="true" tabIndex={-1}>
+                  {submitting ? "Please wait..." : (<><span className="text-[#f3c78b]">♦︎</span> {isSignUp ? "Join Space Shift Crew" : "Enter Workspace"} <span className="text-[#f3c78b]">♦︎</span></>)}</button> {!isSignUp && (<button type="button" onClick={handleForgotPassword} className="mt-3 w-full text-center text-base font-bold text-[#faf6f0] underline underline-offset-2 hover:text-[#9a6321]">Forgot password?</button>)} {forgotMsg && (<p className="mt-2 text-xs text-center text-green-300">{forgotMsg}</p>)} {forgotError && (<p className="mt-2 text-xs text-center text-red-300">{forgotError}</p>)} <button type="button" className="hidden" aria-hidden="true" tabIndex={-1}>
                 </button>
               </form>
             </div>
@@ -1825,7 +1825,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
             <>
               <div className="bg-[#c4883e] text-[#2c1810] rounded-2xl p-5 border-2 border-[#e8b878] shadow-lg">
                 <label className="block text-xs font-bold uppercase tracking-[0.18em] text-[#2c1810] mb-2">
-                  ♦ Select Which Project You Want to View and Add Content To
+                  ♦︎ Select Which Project You Want to View and Add Content To
                 </label>
                 <div className="relative">
                   <select
@@ -1971,7 +1971,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
 
                   <form onSubmit={handleCreatePost} className="bg-[#3a2115] rounded-2xl border border-[#c4883e]/30 p-4 shadow-sm space-y-3">
                     <h4 className="font-cinzel text-xs font-semibold uppercase tracking-wider text-[#faf6f0]">
-                      ♦ Post Crew Update or Photo
+                      ♦︎ Post Crew Update or Photo
                     </h4>
 
                     <div className="grid grid-cols-3 gap-1.5">
@@ -2254,12 +2254,12 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                 disabled={!afterPhoto || busy}
                 className="w-full py-3 rounded-xl bg-[#602810] hover:bg-[#743A1C] text-[#faf6f0] font-bold text-xs uppercase tracking-[0.16em] shadow-md transition disabled:opacity-40"
               >
-                {busy ? "Logging Shift..." : "♦ Clock Out & Save Shift ♦"}
+                {busy ? "Logging Shift..." : "♦︎ Clock Out & Save Shift ♦︎"}
               </button>
             </form>
           ) : (
             <form onSubmit={submitClockIn} className="bg-[#3a2115] rounded-2xl border border-[#c4883e]/30 p-5 shadow-sm space-y-4">
-              <h3 className="font-cinzel text-base font-semibold text-[#faf6f0]">♦ Start a Shift</h3>
+              <h3 className="font-cinzel text-base font-semibold text-[#faf6f0]">♦︎ Start a Shift</h3>
 
               {acceptedJobs.length === 0 ? (
                 <p className="text-xs text-[#c9b18c]">You don't have any accepted jobs to clock into yet — accept a job from Available Jobs first.</p>
@@ -2312,7 +2312,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                     disabled={!beforePhoto || !selectedJobId || busy}
                     className="w-full py-3 rounded-xl bg-[#2c1810] hover:bg-[#3e2318] text-[#faf6f0] font-semibold text-xs uppercase tracking-[0.16em] shadow-md transition disabled:opacity-40"
                   >
-                    {busy ? "Clocking In..." : "♦ Clock In Now ♦"}
+                    {busy ? "Clocking In..." : "♦︎ Clock In Now ♦︎"}
                   </button>
                 </>
               )}
@@ -2630,7 +2630,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
           <div className="bg-[#2c1810] text-[#faf6f0] rounded-2xl p-5 shadow-md border border-[#c4883e]/40 space-y-3.5">
             <div>
               <h3 className="font-cinzel text-sm font-semibold text-[#e8b878] tracking-wide">
-                ♦ Recurring Weekly Off Days
+                ♦︎ Recurring Weekly Off Days
               </h3>
               <p className="text-xs text-[#e5dac9]/80 mt-0.5">
                 Tap any day of the week you are regularly unavailable so Carey sees it automatically when scheduling.
@@ -2722,13 +2722,13 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
               disabled={savingWeekly}
               className="w-full py-2.5 rounded-xl bg-[#602810] hover:bg-[#743A1C] text-[#faf6f0] font-bold text-xs uppercase tracking-[0.14em] transition"
             >
-              {savingWeekly ? "Saving..." : "♦ Save Recurring Off Days ♦"}
+              {savingWeekly ? "Saving..." : "♦︎ Save Recurring Off Days ♦︎"}
             </button>
           </div>
 
           <form onSubmit={handleSubmit} className="bg-[#3a2115] rounded-2xl border border-[#c4883e]/30 p-5 shadow-sm space-y-4">
             <h3 className="font-cinzel text-sm font-semibold text-[#faf6f0] tracking-wide">
-              ♦ Request Specific Dates Off
+              ♦︎ Request Specific Dates Off
             </h3>
 
             <div className="grid grid-cols-2 gap-3">
@@ -2853,7 +2853,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
               disabled={submitting}
               className="w-full py-3 rounded-xl bg-[#602810] hover:bg-[#743A1C] text-white font-semibold text-xs uppercase tracking-[0.16em] shadow-md transition"
             >
-              {submitting ? "Submitting..." : "♦ Submit Time-Off Request ♦"}
+              {submitting ? "Submitting..." : "♦︎ Submit Time-Off Request ♦︎"}
             </button>
           </form>
 
@@ -3811,7 +3811,7 @@ const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, end
           {recurringCrew.length > 0 && (
             <div className="bg-[#2c1810] border border-[#c4883e]/30 rounded-2xl p-4 space-y-2.5">
               <h3 className="font-cinzel text-xs font-semibold uppercase tracking-wider text-[#faf6f0]">
-                ♦ Recurring Weekly Off Days
+                ♦︎ Recurring Weekly Off Days
               </h3>
               <div className="space-y-1.5">
                 {recurringCrew.map((member) => (
