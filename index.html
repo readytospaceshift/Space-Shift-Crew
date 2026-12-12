@@ -52,7 +52,7 @@
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script> <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script> </head>
-<body class="bg-[#2c1810] text-[#2c1810] antialiased selection:bg-[#c4883e] selection:text-white">
+<body class="bg-[#2c1810] text-[#faf6f0] antialiased selection:bg-[#c4883e] selection:text-white">
   <div id="root"></div>
 
   <script type="module">
@@ -477,8 +477,8 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
               key={`${c}-${idx}`}
               className={`inline-flex items-center font-bold uppercase tracking-wider rounded-full border ${
                 compact
-                  ? "text-[9px] px-2 py-0.5 bg-[#f4ede2] text-[#8f5f24] border-[#e5dac9]"
-                  : "text-[10px] px-2.5 py-0.5 bg-[#faf6f0] text-[#8f5f24] border-[#c4883e]/40"
+                  ? "text-[9px] px-2 py-0.5 bg-[#2c1810] text-[#e8b878] border-[#c4883e]/30"
+                  : "text-[10px] px-2.5 py-0.5 bg-[#3a2115] text-[#e8b878] border-[#c4883e]/40"
               }`}
             >
               {c}
@@ -1094,7 +1094,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
       const activeShift = !isOwner ? crewTimeLogs.find((l) => !l.clockOutAt) : null; const visibleNotifications = notifications.filter((n) => isOwner || n.audience === "crew" || n.audience === "all" || n.recipientUid === userProfile.uid); const unreadCount = visibleNotifications.filter((n) => !(n.readBy || []).includes(userProfile.uid)).length; const markNotificationRead = async (note) => { const uid = userProfile.uid; if (!uid || (note.readBy || []).includes(uid)) return; if (sandboxMode) { setNotifications((prev) => prev.map((n) => (n.id === note.id ? { ...n, readBy: [...(n.readBy || []), uid] } : n))); return; } try { await fb.updateDoc(fb.doc(fb.db, "notifications", note.id), { readBy: [...(note.readBy || []), uid] }); } catch (err) { console.error("Mark read failed:", err); } }; const markAllNotificationsRead = async () => { const uid = userProfile.uid; const unread = visibleNotifications.filter((n) => !(n.readBy || []).includes(uid)); if (unread.length === 0) return; if (sandboxMode) { setNotifications((prev) => prev.map((n) => ((n.readBy || []).includes(uid) ? n : { ...n, readBy: [...(n.readBy || []), uid] }))); return; } for (const n of unread) { try { await fb.updateDoc(fb.doc(fb.db, "notifications", n.id), { readBy: [...(n.readBy || []), uid] }); } catch (err) { console.error("Mark all read failed:", err); } } };
 
       return (
-        <div className="min-h-screen bg-[#faf6f0] text-[#2c1810] flex flex-col max-w-2xl mx-auto shadow-2xl border-x border-[#e5dac9]">
+        <div className="min-h-screen bg-[#1d0f08] text-[#faf6f0] flex flex-col max-w-2xl mx-auto shadow-2xl border-x border-[#c4883e]/30">
           <header className="sticky top-0 z-30 bg-[#2c1810] text-[#faf6f0] px-4 py-3.5 border-b border-[#c4883e]/30 shadow-md">
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
@@ -1140,7 +1140,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
             </div>
           </header>
 
-          {alertsOpen && (<div className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm flex items-start justify-center p-4" onClick={() => setAlertsOpen(false)}><div className="bg-[#faf6f0] text-[#2c1810] w-full max-w-md rounded-2xl shadow-2xl border border-[#c4883e]/40 mt-16 overflow-hidden" onClick={(e) => e.stopPropagation()}><div className="flex items-center justify-between px-4 py-3 bg-[#2c1810] text-[#faf6f0]"><h3 className="font-cinzel text-sm font-semibold tracking-wider uppercase">Alerts</h3><div className="flex items-center gap-2"> <button type="button" onClick={handleClearNotifications} className="text-[11px] font-semibold text-[#C62828] hover:underline">Clear</button></div><div className="flex items-center gap-2"><button type="button" onClick={markAllNotificationsRead} className="text-[11px] font-semibold text-[#e8b878] underline">Mark all read</button><button type="button" onClick={() => setAlertsOpen(false)} className="p-1 text-[#e5dac9] hover:text-white" aria-label="Close alerts"><Icon name="x" className="w-4 h-4" /></button></div></div><div className="max-h-[70vh] overflow-y-auto divide-y divide-[#e5dac9]">{visibleNotifications.length === 0 ? (<p className="p-5 text-center text-xs text-[#6b5144]">No alerts yet. New jobs, accepts, declines and time-off requests will show up here.</p>) : visibleNotifications.map((n) => { const isUnread = !(n.readBy || []).includes(userProfile.uid); return (<button key={n.id} type="button" onClick={() => markNotificationRead(n)} className={`w-full text-left px-4 py-3 ${isUnread ? "bg-amber-50" : "bg-white"} hover:bg-[#f4ede2]`}><div className="flex items-start gap-2"><span className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${isUnread ? "bg-[#c4883e]" : "bg-[#dccdb8]"}`} /><div className="min-w-0"><p className="text-xs font-bold text-[#2c1810]">{n.title}</p><p className="text-xs text-[#5c3d2e] mt-0.5 leading-relaxed">{n.body}</p><p className="text-[10px] text-[#8a7060] mt-1">{n.createdAt ? new Date(n.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : ""}{" at "}{n.createdAt ? new Date(n.createdAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : ""}{isUnread ? " • Unread — tap to mark read" : ""}</p></div></div></button>); })}</div></div></div>)} {reconnectPrompt && (<div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-white border border-[#e5dac9] shadow-lg rounded-2xl px-4 py-3 max-w-[92vw]"><p className="text-sm font-semibold text-[#2e2a22] mb-2">{reconnectPrompt === "calendar" ? "Your Google Calendar got disconnected. Reconnect it so your jobs keep syncing?" : "Push notifications are off. Turn them back on so you don't miss job alerts?"}</p><div className="flex gap-2"><button onClick={() => { const kind = reconnectPrompt; setReconnectPrompt(null); if (kind === "calendar") handleConnectCalendar(); else enablePushNotifications(); }} className="px-3 py-1.5 rounded-full bg-[#8a6d2b] text-white text-sm font-semibold">{reconnectPrompt === "calendar" ? "Reconnect" : "Turn on"}</button><button onClick={() => setReconnectPrompt(null)} className="px-3 py-1.5 rounded-full bg-white text-[#2e2a22] text-sm font-semibold border border-[#e5dac9]">Not now</button></div></div>)} {toastMsg && (
+          {alertsOpen && (<div className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm flex items-start justify-center p-4" onClick={() => setAlertsOpen(false)}><div className="bg-[#3a2115] text-[#faf6f0] w-full max-w-md rounded-2xl shadow-2xl border border-[#c4883e]/40 mt-16 overflow-hidden" onClick={(e) => e.stopPropagation()}><div className="flex items-center justify-between px-4 py-3 bg-[#2c1810] text-[#faf6f0]"><h3 className="font-cinzel text-sm font-semibold tracking-wider uppercase">Alerts</h3><div className="flex items-center gap-2"> <button type="button" onClick={handleClearNotifications} className="text-[11px] font-semibold text-[#C62828] hover:underline">Clear</button></div><div className="flex items-center gap-2"><button type="button" onClick={markAllNotificationsRead} className="text-[11px] font-semibold text-[#e8b878] underline">Mark all read</button><button type="button" onClick={() => setAlertsOpen(false)} className="p-1 text-[#e5dac9] hover:text-white" aria-label="Close alerts"><Icon name="x" className="w-4 h-4" /></button></div></div><div className="max-h-[70vh] overflow-y-auto divide-y divide-[#c4883e]/25">{visibleNotifications.length === 0 ? (<p className="p-5 text-center text-xs text-[#c9b18c]">No alerts yet. New jobs, accepts, declines and time-off requests will show up here.</p>) : visibleNotifications.map((n) => { const isUnread = !(n.readBy || []).includes(userProfile.uid); return (<button key={n.id} type="button" onClick={() => markNotificationRead(n)} className={`w-full text-left px-4 py-3 ${isUnread ? "bg-[#4a2c1a]" : "bg-[#3a2115]"} hover:bg-[#2c1810]`}><div className="flex items-start gap-2"><span className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${isUnread ? "bg-[#c4883e]" : "bg-[#6b4a2e]"}`} /><div className="min-w-0"><p className="text-xs font-bold text-[#faf6f0]">{n.title}</p><p className="text-xs text-[#e8dcc4] mt-0.5 leading-relaxed">{n.body}</p><p className="text-[10px] text-[#c9b18c] mt-1">{n.createdAt ? new Date(n.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : ""}{" at "}{n.createdAt ? new Date(n.createdAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : ""}{isUnread ? " • Unread — tap to mark read" : ""}</p></div></div></button>); })}</div></div></div>)} {reconnectPrompt && (<div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-[#3a2115] border border-[#c4883e]/30 shadow-lg rounded-2xl px-4 py-3 max-w-[92vw]"><p className="text-sm font-semibold text-[#faf6f0] mb-2">{reconnectPrompt === "calendar" ? "Your Google Calendar got disconnected. Reconnect it so your jobs keep syncing?" : "Push notifications are off. Turn them back on so you don't miss job alerts?"}</p><div className="flex gap-2"><button onClick={() => { const kind = reconnectPrompt; setReconnectPrompt(null); if (kind === "calendar") handleConnectCalendar(); else enablePushNotifications(); }} className="px-3 py-1.5 rounded-full bg-[#8a6d2b] text-white text-sm font-semibold">{reconnectPrompt === "calendar" ? "Reconnect" : "Turn on"}</button><button onClick={() => setReconnectPrompt(null)} className="px-3 py-1.5 rounded-full bg-[#3a2115] text-[#faf6f0] text-sm font-semibold border border-[#c4883e]/30">Not now</button></div></div>)} {toastMsg && (
             <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-[#2c1810] text-[#faf6f0] border border-[#c4883e] px-4 py-2 rounded-full shadow-xl text-xs font-medium flex items-center gap-2">
               <span className="text-[#c4883e]">◆</span>
               <span>{toastMsg}</span>
@@ -1148,7 +1148,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
           )}
 
           {ownerCrewPreview && (
-            <div className="bg-[#f4ede2] border-b border-[#c4883e]/40 px-4 py-2 text-[11px] text-[#5c3d2e] flex items-center justify-between gap-2">
+            <div className="bg-[#2c1810] border-b border-[#c4883e]/40 px-4 py-2 text-[11px] text-[#e8dcc4] flex items-center justify-between gap-2">
               <span>
                 <strong>Crew View Mode:</strong> Previewing what your crew members see on their phones.
               </span>
@@ -1159,7 +1159,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
           )}
 
           {sandboxMode && !ownerCrewPreview && (
-            <div className="bg-[#f4ede2] border-b border-[#e5dac9] px-4 py-2 text-[11px] text-[#5c3d2e] flex items-center justify-between gap-2">
+            <div className="bg-[#2c1810] border-b border-[#c4883e]/30 px-4 py-2 text-[11px] text-[#e8dcc4] flex items-center justify-between gap-2">
               <span>
                 <strong>Preview Mode:</strong> Sample Louisville data. Use the top button to switch Owner/Crew views.
               </span>
@@ -1391,13 +1391,13 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
               <DiamondDivider />
             </div>
 
-            <div className="bg-[#faf6f0] text-[#2c1810] rounded-2xl p-6 shadow-2xl border border-[#c4883e]/40">
-              <div className="grid grid-cols-2 bg-[#f4ede2] p-1 rounded-xl mb-5 border border-[#e5dac9]">
+            <div className="bg-[#3a2115] text-[#faf6f0] rounded-2xl p-6 shadow-2xl border border-[#c4883e]/40">
+              <div className="grid grid-cols-2 bg-[#2c1810] p-1 rounded-xl mb-5 border border-[#c4883e]/30">
                 <button
                   type="button"
                   onClick={() => { setIsSignUp(false); clearError(); }}
                   className={`py-3.5 text-base min-h-[52px] font-semibold uppercase tracking-wider rounded-lg transition ${
-                    !isSignUp ? "bg-[#2c1810] text-[#faf6f0] shadow" : "text-[#6b5144]"
+                    !isSignUp ? "bg-[#2c1810] text-[#faf6f0] shadow" : "text-[#c9b18c]"
                   }`}
                 >
                   Sign In
@@ -1406,7 +1406,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                   type="button"
                   onClick={() => { setIsSignUp(true); clearError(); }}
                   className={`py-3.5 text-base min-h-[52px] font-semibold uppercase tracking-wider rounded-lg transition ${
-                    isSignUp ? "bg-[#2c1810] text-[#faf6f0] shadow" : "text-[#6b5144]"
+                    isSignUp ? "bg-[#2c1810] text-[#faf6f0] shadow" : "text-[#c9b18c]"
                   }`}
                 >
                   Create Account
@@ -1424,7 +1424,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                 {isSignUp && (
                   <>
                     <div>
-                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1">
+                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#e8dcc4] mb-1">
                         Full Name *
                       </label>
                       <input
@@ -1433,11 +1433,11 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         placeholder="e.g., Carey Whitmore"
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#dccdb8] text-sm focus:outline-none focus:border-[#c4883e]"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#3a2115] border border-[#c4883e]/40 text-sm focus:outline-none focus:border-[#c4883e]"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1">
+                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#e8dcc4] mb-1">
                         Mobile Phone (Private — Owner Only)
                       </label>
                       <input
@@ -1445,14 +1445,14 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
                         placeholder="(502) 555-0199"
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#dccdb8] text-sm focus:outline-none focus:border-[#c4883e]"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#3a2115] border border-[#c4883e]/40 text-sm focus:outline-none focus:border-[#c4883e]"
                       />
                     </div>
                   </>
                 )}
 
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#e8dcc4] mb-1">
                     Email Address *
                   </label>
                   <input
@@ -1464,12 +1464,12 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                       if (e.target.value.trim().toLowerCase() === OWNER_EMAIL) setRole("owner");
                     }}
                     placeholder="you@readytospaceshift.com"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#dccdb8] text-sm focus:outline-none focus:border-[#c4883e]"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#3a2115] border border-[#c4883e]/40 text-sm focus:outline-none focus:border-[#c4883e]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#e8dcc4] mb-1">
                     Password *
                   </label>
                   <input
@@ -1479,13 +1479,13 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="At least 6 characters"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#dccdb8] text-sm focus:outline-none focus:border-[#c4883e]"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#3a2115] border border-[#c4883e]/40 text-sm focus:outline-none focus:border-[#c4883e]"
                   />
                 </div>
 
                 <button type="button" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword} className="relative z-10 -mt-11 mb-5 mr-2 ml-auto block w-fit px-2 py-1 text-xs font-bold text-[#8a6b45] hover:text-[#5b3b27]">👁 {showPassword ? "Hide" : "Show"}</button> {isSignUp && (
-                  <div className="bg-[#f4ede2] rounded-xl px-3 py-2.5 border border-[#e5dac9] text-xs text-[#5c3d2e]">
-                    <span className="font-bold text-[#2c1810]">Crew Member account</span>
+                  <div className="bg-[#2c1810] rounded-xl px-3 py-2.5 border border-[#c4883e]/30 text-xs text-[#e8dcc4]">
+                    <span className="font-bold text-[#faf6f0]">Crew Member account</span>
                     <span> — new accounts are crew only. Owner access is for Carey only.</span>
                   </div>
                 )}
@@ -1495,7 +1495,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                   disabled={submitting}
                   className="w-full py-3 rounded-xl bg-[#c4883e] hover:bg-[#ad7430] text-white font-semibold text-xs uppercase tracking-[0.16em] shadow-md transition disabled:opacity-50"
                 >
-                  {submitting ? "Please wait..." : isSignUp ? "♦ Join Space Shift Crew ♦" : "♦ Enter Workspace ♦"}</button> {!isSignUp && (<button type="button" onClick={handleForgotPassword} className="mt-3 w-full text-center text-base font-bold text-[#2c1810] underline underline-offset-2 hover:text-[#9a6321]">Forgot password?</button>)} {forgotMsg && (<p className="mt-2 text-xs text-center text-green-300">{forgotMsg}</p>)} {forgotError && (<p className="mt-2 text-xs text-center text-red-300">{forgotError}</p>)} <button type="button" className="hidden" aria-hidden="true" tabIndex={-1}>
+                  {submitting ? "Please wait..." : isSignUp ? "♦ Join Space Shift Crew ♦" : "♦ Enter Workspace ♦"}</button> {!isSignUp && (<button type="button" onClick={handleForgotPassword} className="mt-3 w-full text-center text-base font-bold text-[#faf6f0] underline underline-offset-2 hover:text-[#9a6321]">Forgot password?</button>)} {forgotMsg && (<p className="mt-2 text-xs text-center text-green-300">{forgotMsg}</p>)} {forgotError && (<p className="mt-2 text-xs text-center text-red-300">{forgotError}</p>)} <button type="button" className="hidden" aria-hidden="true" tabIndex={-1}>
                 </button>
               </form>
             </div>
@@ -1517,21 +1517,21 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
           const myStatus = (j.responses && j.responses[currentUid]) || "pending"; if (availableOnly && (getJobCapacityStats(j).isFull || myStatus === "declined" || getJobWorkingDates(j).slice(-1)[0] < today)) return false; if (filter === "pending") return getJobWorkingDates(j).some((d) => getEffectiveDayResponse(j, currentUid, d) === "pending"); if (filter === "upcoming") return getJobWorkingDates(j).some((d) => d >= today && getEffectiveDayResponse(j, currentUid, d) === "accepted"); const finalDay = j.endDate && j.endDate >= j.date ? j.endDate : j.date;
           return filter === "upcoming" ? finalDay >= today : finalDay < today;
         });
-      }, [jobs, filter, today, currentUid]); const declinedEntries = useMemo(() => { if (!availableOnly) return []; const entries = []; jobs.forEach((j) => { const myStatus = (j.responses && j.responses[currentUid]) || "pending"; const wDates = getJobWorkingDates(j); const perDay = (j.dayResponses && j.dayResponses[currentUid]) || null; const hasPerDay = perDay && Object.keys(perDay).length > 0; if (myStatus === "declined" && !hasPerDay) { const first = wDates.find((d) => d >= today); if (first) entries.push({ job: j, dateISO: first, wholeJob: true }); return; } wDates.forEach((d) => { if (d >= today && getEffectiveDayResponse(j, currentUid, d) === "declined") entries.push({ job: j, dateISO: d, wholeJob: false }); }); }); entries.sort((a, b) => (a.dateISO < b.dateISO ? -1 : a.dateISO > b.dateISO ? 1 : 0)); return entries; }, [jobs, currentUid, today, availableOnly]); const declinedEmpty = (<div className="bg-[#f4ede2]/70 border border-[#e5dac9] rounded-2xl p-8 text-center"><p className="font-cinzel text-sm font-semibold text-[#2c1810]">No declined jobs — nice.</p><p className="text-xs text-[#6b5144] mt-1">Jobs and days you decline will show up here so you can change your mind.</p></div>); const declinedList = (<div className="space-y-4">{declinedEntries.map((entry) => { const job = entry.job; return (<div key={job.id + "-" + entry.dateISO} className="bg-white/80 border border-[#e5dac9] rounded-2xl p-4 shadow-sm"><div className="flex items-start justify-between gap-3"><div><h3 className="font-cinzel text-base font-semibold text-[#2c1810]">{job.title}</h3>{job.client ? (<p className="text-xs text-[#6b5144] mt-0.5">{job.client}</p>) : null}<p className="text-xs text-[#6b5144] mt-1">{entry.wholeJob ? formatJobDateRange(job) : formatDateWithWeekday(entry.dateISO)}</p></div><span className="shrink-0 rounded-full bg-[#f4ede2] border border-[#e5dac9] px-2 py-0.5 text-[11px] font-bold text-[#6b5144]">Declined</span></div><button type="button" onClick={() => { if (entry.wholeJob) { onRespond(job, "accepted"); } else { onRespondDay(job, entry.dateISO, "accepted"); } }} className="mt-3 w-full rounded-full bg-[#2c1810] px-3 py-2.5 text-sm font-bold text-[#faf6f0]">{entry.wholeJob ? "Accept job" : "Accept this day"}</button></div>); })}</div>);
+      }, [jobs, filter, today, currentUid]); const declinedEntries = useMemo(() => { if (!availableOnly) return []; const entries = []; jobs.forEach((j) => { const myStatus = (j.responses && j.responses[currentUid]) || "pending"; const wDates = getJobWorkingDates(j); const perDay = (j.dayResponses && j.dayResponses[currentUid]) || null; const hasPerDay = perDay && Object.keys(perDay).length > 0; if (myStatus === "declined" && !hasPerDay) { const first = wDates.find((d) => d >= today); if (first) entries.push({ job: j, dateISO: first, wholeJob: true }); return; } wDates.forEach((d) => { if (d >= today && getEffectiveDayResponse(j, currentUid, d) === "declined") entries.push({ job: j, dateISO: d, wholeJob: false }); }); }); entries.sort((a, b) => (a.dateISO < b.dateISO ? -1 : a.dateISO > b.dateISO ? 1 : 0)); return entries; }, [jobs, currentUid, today, availableOnly]); const declinedEmpty = (<div className="bg-[#2c1810]/70 border border-[#c4883e]/30 rounded-2xl p-8 text-center"><p className="font-cinzel text-sm font-semibold text-[#faf6f0]">No declined jobs — nice.</p><p className="text-xs text-[#c9b18c] mt-1">Jobs and days you decline will show up here so you can change your mind.</p></div>); const declinedList = (<div className="space-y-4">{declinedEntries.map((entry) => { const job = entry.job; return (<div key={job.id + "-" + entry.dateISO} className="bg-[#3a2115]/80 border border-[#c4883e]/30 rounded-2xl p-4 shadow-sm"><div className="flex items-start justify-between gap-3"><div><h3 className="font-cinzel text-base font-semibold text-[#faf6f0]">{job.title}</h3>{job.client ? (<p className="text-xs text-[#c9b18c] mt-0.5">{job.client}</p>) : null}<p className="text-xs text-[#c9b18c] mt-1">{entry.wholeJob ? formatJobDateRange(job) : formatDateWithWeekday(entry.dateISO)}</p></div><span className="shrink-0 rounded-full bg-[#2c1810] border border-[#c4883e]/30 px-2 py-0.5 text-[11px] font-bold text-[#c9b18c]">Declined</span></div><button type="button" onClick={() => { if (entry.wholeJob) { onRespond(job, "accepted"); } else { onRespondDay(job, entry.dateISO, "accepted"); } }} className="mt-3 w-full rounded-full bg-[#2c1810] px-3 py-2.5 text-sm font-bold text-[#faf6f0]">{entry.wholeJob ? "Accept job" : "Accept this day"}</button></div>); })}</div>);
 
       return (
         <div className="space-y-4">
           <div className="space-y-3" data-tour="job-board">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="font-cinzel text-xl font-semibold tracking-wide text-[#2c1810]">{availableOnly ? "Available Jobs" : "My Assigned Shifts"}</h2>
-              <p className="text-xs text-[#6b5144]">{availableOnly ? "Open jobs with spots left — tap Accept to claim a shift." : "Confirm availability & open the Job Board for handoff notes"}</p>
+              <h2 className="font-cinzel text-xl font-semibold tracking-wide text-[#faf6f0]">{availableOnly ? "Available Jobs" : "My Assigned Shifts"}</h2>
+              <p className="text-xs text-[#c9b18c]">{availableOnly ? "Open jobs with spots left — tap Accept to claim a shift." : "Confirm availability & open the Job Board for handoff notes"}</p>
             </div>
-            <div className={availableOnly ? "hidden" : "flex bg-[#f4ede2] p-1 rounded-xl border border-[#e5dac9]"}>
+            <div className={availableOnly ? "hidden" : "flex bg-[#2c1810] p-1 rounded-xl border border-[#c4883e]/30"}>
               <button
                 onClick={() => setFilter("upcoming")}
                 className={`px-3 py-1 rounded-lg text-xs font-semibold transition ${
-                  filter === "upcoming" ? "bg-[#2c1810] text-[#faf6f0]" : "text-[#6b5144]"
+                  filter === "upcoming" ? "bg-[#2c1810] text-[#faf6f0]" : "text-[#c9b18c]"
                 }`}
               >
                 Upcoming
@@ -1539,19 +1539,19 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
               <button
                 onClick={() => setFilter("past")}
                 className={`px-3 py-1 rounded-lg text-xs font-semibold transition ${
-                  filter === "past" ? "bg-[#2c1810] text-[#faf6f0]" : "text-[#6b5144]"
+                  filter === "past" ? "bg-[#2c1810] text-[#faf6f0]" : "text-[#c9b18c]"
                 }`}
               >
-                Past</button> <button onClick={() => setFilter("pending")} className={`px-3 py-1 rounded-lg text-xs font-semibold transition ${filter === "pending" ? "bg-[#2c1810] text-[#faf6f0]" : "text-[#6b5144]"}`}>Needs Response
+                Past</button> <button onClick={() => setFilter("pending")} className={`px-3 py-1 rounded-lg text-xs font-semibold transition ${filter === "pending" ? "bg-[#2c1810] text-[#faf6f0]" : "text-[#c9b18c]"}`}>Needs Response
               </button>
             </div>
           </div>
 
-          {availableOnly && (<div className="flex bg-[#f4ede2] p-1 rounded-xl border border-[#e5dac9]"><button onClick={() => setJobTab("available")} className={`px-3 py-1 rounded-lg text-xs font-semibold transition flex-1 ${jobTab === "available" ? "bg-[#2c1810] text-[#faf6f0]" : "text-[#6b5144]"}`}>Available</button><button onClick={() => setJobTab("declined")} className={`px-3 py-1 rounded-lg text-xs font-semibold transition flex-1 ${jobTab === "declined" ? "bg-[#2c1810] text-[#faf6f0]" : "text-[#6b5144]"}`}>Declined</button></div>)}</div> {confirmDecline && (<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"><div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl"><div className="text-lg font-bold text-[#2c1810]">Are you sure?</div><p className="mt-2 text-sm text-stone-600">Are you sure you can't work this shift? The spot will open for someone else.</p><div className="mt-4 flex gap-2"><button type="button" onClick={() => setConfirmDecline(null)} className="flex-1 rounded-full border border-[#e5dac9] bg-white px-3 py-2.5 text-sm font-bold text-stone-700">Cancel</button><button type="button" onClick={() => { const c = confirmDecline; setConfirmDecline(null); if (c.dateISO === "ALL") { getJobWorkingDates(c.job).forEach((dd) => onRespondDay(c.job, dd, "declined")); } else if (c.dateISO) { onRespondDay(c.job, c.dateISO, "declined"); } else { onRespond(c.job, "declined"); } }} className="flex-1 rounded-full bg-red-600 px-3 py-2.5 text-sm font-bold text-white">Confirm</button></div></div></div>)}{availableOnly && jobTab === "declined" ? (declinedEntries.length === 0 ? declinedEmpty : declinedList) : filteredJobs.length === 0 ? (
-            <div className="bg-[#f4ede2]/70 border border-[#e5dac9] rounded-2xl p-8 text-center">
-              {jobsLoaded === false ? (<div className="mx-auto mb-2 h-8 w-8 animate-spin rounded-full border-4 border-[#e5dac9] border-t-[#9a6321]"></div>) : (<Icon name="briefcase" className="w-8 h-8 text-[#c4883e] mx-auto mb-2" />)}
-              <p className="font-cinzel text-sm font-semibold text-[#2c1810]">{jobsLoaded === false ? "Loading your jobs…" : availableOnly ? "No available jobs right now" : `No ${filter} shifts assigned`}</p>
-              <p className="text-xs text-[#6b5144] mt-1">
+          {availableOnly && (<div className="flex bg-[#2c1810] p-1 rounded-xl border border-[#c4883e]/30"><button onClick={() => setJobTab("available")} className={`px-3 py-1 rounded-lg text-xs font-semibold transition flex-1 ${jobTab === "available" ? "bg-[#2c1810] text-[#faf6f0]" : "text-[#c9b18c]"}`}>Available</button><button onClick={() => setJobTab("declined")} className={`px-3 py-1 rounded-lg text-xs font-semibold transition flex-1 ${jobTab === "declined" ? "bg-[#2c1810] text-[#faf6f0]" : "text-[#c9b18c]"}`}>Declined</button></div>)}</div> {confirmDecline && (<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"><div className="w-full max-w-sm rounded-2xl bg-[#3a2115] p-5 shadow-xl"><div className="text-lg font-bold text-[#faf6f0]">Are you sure?</div><p className="mt-2 text-sm text-stone-600">Are you sure you can't work this shift? The spot will open for someone else.</p><div className="mt-4 flex gap-2"><button type="button" onClick={() => setConfirmDecline(null)} className="flex-1 rounded-full border border-[#c4883e]/30 bg-[#3a2115] px-3 py-2.5 text-sm font-bold text-stone-700">Cancel</button><button type="button" onClick={() => { const c = confirmDecline; setConfirmDecline(null); if (c.dateISO === "ALL") { getJobWorkingDates(c.job).forEach((dd) => onRespondDay(c.job, dd, "declined")); } else if (c.dateISO) { onRespondDay(c.job, c.dateISO, "declined"); } else { onRespond(c.job, "declined"); } }} className="flex-1 rounded-full bg-red-600 px-3 py-2.5 text-sm font-bold text-white">Confirm</button></div></div></div>)}{availableOnly && jobTab === "declined" ? (declinedEntries.length === 0 ? declinedEmpty : declinedList) : filteredJobs.length === 0 ? (
+            <div className="bg-[#2c1810]/70 border border-[#c4883e]/30 rounded-2xl p-8 text-center">
+              {jobsLoaded === false ? (<div className="mx-auto mb-2 h-8 w-8 animate-spin rounded-full border-4 border-[#c4883e]/30 border-t-[#9a6321]"></div>) : (<Icon name="briefcase" className="w-8 h-8 text-[#c4883e] mx-auto mb-2" />)}
+              <p className="font-cinzel text-sm font-semibold text-[#faf6f0]">{jobsLoaded === false ? "Loading your jobs…" : availableOnly ? "No available jobs right now" : `No ${filter} shifts assigned`}</p>
+              <p className="text-xs text-[#c9b18c] mt-1">
                 {jobsLoaded === false ? "Please wait while your jobs load." : availableOnly ? "Check back soon — new jobs will appear here." : "When Carey assigns you to a Louisville project, it will appear right here."}
               </p>
             </div>
@@ -1566,8 +1566,8 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                 const dayStatuses = wDates.map((d) => getEffectiveDayResponse(job, currentUid, d)); const acceptedDayCount = dayStatuses.filter((s) => s === "accepted").length; const declinedDayCount = dayStatuses.filter((s) => s === "declined").length; const lockedOut = isFull && myStatus !== "accepted" && acceptedDayCount === 0; const isPartiallyConfirmed = isMultiDay && acceptedDayCount > 0 && acceptedDayCount < dayStatuses.length; const chipLabel = isPartiallyConfirmed ? "Partially confirmed — Working " + acceptedDayCount + " of " + dayStatuses.length + " days" : isMultiDay && dayStatuses.length > 0 && acceptedDayCount === dayStatuses.length ? "Confirmed: Working" : isMultiDay && dayStatuses.length > 0 && declinedDayCount === dayStatuses.length ? "Declined" : myStatus === "accepted" ? "Confirmed: Working" : myStatus === "declined" ? "Declined" : lockedOut ? "Job Full — All Spots Claimed" : "Awaiting your response"; const chipClass = isPartiallyConfirmed ? "bg-amber-100 text-amber-800" : isMultiDay && dayStatuses.length > 0 && acceptedDayCount === dayStatuses.length ? "bg-emerald-100 text-emerald-800" : isMultiDay && dayStatuses.length > 0 && declinedDayCount === dayStatuses.length ? "bg-red-100 text-red-800" : myStatus === "accepted" ? "bg-emerald-100 text-emerald-800" : myStatus === "declined" ? "bg-red-100 text-red-800" : lockedOut ? "bg-stone-200 text-stone-700" : "bg-amber-100 text-amber-800";
 
                 return (
-                  <article key={job.id} data-tour="job-card" className="bg-white rounded-2xl border border-[#e5dac9] shadow-sm overflow-hidden">
-                    <div className="bg-[#f4ede2] px-4 py-3 border-b border-[#e5dac9] flex flex-wrap items-center justify-between gap-2">
+                  <article key={job.id} data-tour="job-card" className="bg-[#3a2115] rounded-2xl border border-[#c4883e]/25 shadow-sm overflow-hidden">
+                    <div className="bg-[#2c1810] px-4 py-3 border-b border-[#c4883e]/30 flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <ServiceBadges job={job} compact />
                         {isMultiDay && (
@@ -1577,7 +1577,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                         )}
                         <CapacityBadge job={job} />
                       </div>
-                      <span className="text-xs font-semibold text-[#2c1810] flex items-center gap-1">
+                      <span className="text-xs font-semibold text-[#faf6f0] flex items-center gap-1">
                         <Icon name="calendar" className="w-3.5 h-3.5 text-[#c4883e]" />
                         {formatJobDateRange(job)}
                       </span>
@@ -1585,8 +1585,8 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
 
                     <div className="p-4 space-y-3">
                       <div>
-                        <h3 className="font-cinzel text-lg font-semibold text-[#2c1810] leading-snug">{job.title}</h3>{job.photoFolderLink ? (<a href={job.photoFolderLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 mt-1 text-xs font-semibold text-[#1565C0] hover:underline">📷 Job Photos</a>) : null}
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1.5 text-xs text-[#5c3d2e]">
+                        <h3 className="font-cinzel text-lg font-semibold text-[#faf6f0] leading-snug">{job.title}</h3>{job.photoFolderLink ? (<a href={job.photoFolderLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 mt-1 text-xs font-semibold text-[#1565C0] hover:underline">📷 Job Photos</a>) : null}
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1.5 text-xs text-[#e8dcc4]">
                           <span className="flex items-center gap-1 font-medium">
                             <Icon name="clock" className="w-3.5 h-3.5 text-[#c4883e]" />
                             {formatTime12(job.startTime)} – {formatTime12(job.endTime)}
@@ -1605,13 +1605,13 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                       </div>
 
                       {isMultiDay && (
-                        <div className="bg-[#faf6f0] rounded-xl p-2.5 border border-[#e5dac9]">
-                          <p className="text-[10px] font-bold uppercase tracking-wider text-[#6b5144] mb-1.5">
+                        <div className="bg-[#3a2115] rounded-xl p-2.5 border border-[#c4883e]/30">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-[#c9b18c] mb-1.5">
                             Scheduled Work Days ({wDates.length})
                           </p>
                           <div className="flex flex-wrap gap-1.5">
                             {wDates.map((d) => (
-                              <span key={d} className="text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-white border border-[#dccdb8] text-[#2c1810]">
+                              <span key={d} className="text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-[#3a2115] border border-[#c4883e]/40 text-[#faf6f0]">
                                 {formatDateWithWeekday(d)}
                               </span>
                             ))}
@@ -1620,7 +1620,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                       )}
 
                       {false && job.siteNotes && (
-                        <div className="bg-[#faf6f0] rounded-xl p-3 border border-[#c4883e]/30 text-xs text-[#2c1810]">
+                        <div className="bg-[#3a2115] rounded-xl p-3 border border-[#c4883e]/30 text-xs text-[#faf6f0]">
                           <p className="text-[10px] font-bold uppercase tracking-wider text-[#9a6321] mb-0.5 flex items-center gap-1">
                             <Icon name="key-round" className="w-3 h-3" />
                             Site Access & Other Site Notes
@@ -1630,13 +1630,13 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                       )}
 
                       {job.tasks && job.tasks.length > 0 && (
-                        <div className="bg-[#faf6f0] rounded-xl p-3 border border-[#e5dac9]">
-                          <p className="text-[10px] font-bold uppercase tracking-wider text-[#6b5144] mb-1.5">
+                        <div className="bg-[#3a2115] rounded-xl p-3 border border-[#c4883e]/30">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-[#c9b18c] mb-1.5">
                             Shift Tasks
                           </p>
                           <ul className="space-y-1.5">
                             {job.tasks.map((task, idx) => (
-                              <li key={idx} className="text-xs text-[#2c1810] flex items-start gap-2">
+                              <li key={idx} className="text-xs text-[#faf6f0] flex items-start gap-2">
                                 <span className="text-[#c4883e] mt-0.5">◆</span>
                                 <span>{task}</span>
                               </li>
@@ -1646,8 +1646,8 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                       )}
 
                       {job.notes && (
-                        <div className="bg-amber-50/70 rounded-xl p-3 border border-amber-200/80 text-xs text-[#4a3225]">
-                          <span className="font-bold text-[#8f5f24] uppercase tracking-wider text-[10px] block mb-0.5">
+                        <div className="bg-[#4a2c1a]/70 rounded-xl p-3 border border-amber-200/80 text-xs text-[#e8dcc4]">
+                          <span className="font-bold text-[#e8b878] uppercase tracking-wider text-[10px] block mb-0.5">
                             Owner Notes
                           </span>
                           {job.notes}
@@ -1656,7 +1656,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
 
                       <div className="pt-2 border-t border-[#f0e6d8] space-y-2.5">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#6b5144]">
+                          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#c9b18c]">
                             Your Shift Status:
                           </span>
                           <span
@@ -1668,7 +1668,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                           </span>
                         </div>
 
-                        {isMultiDay && (<div className="bg-[#faf6f0] rounded-xl p-3 border border-[#e5dac9] space-y-2"><p className="text-[10px] font-bold uppercase tracking-wider text-[#6b5144]">Choose your days — accept only the days you can work</p><div className="grid grid-cols-2 gap-2"><button type="button" onClick={() => onRespond(job, "accepted")} className="py-2.5 px-3 rounded-xl text-xs font-bold bg-emerald-700 text-white">Accept all days</button><button type="button" disabled={myStatus === "declined"} onClick={() => setConfirmDecline({job, dateISO: null})} className="py-2.5 px-3 rounded-xl text-xs font-bold bg-white text-red-800 border border-red-300">Decline all days</button></div>{wDates.map((d) => { const dayResp = getEffectiveDayResponse(job, currentUid, d); const dayCount = getDayAcceptedCount(job, d); const dayFull = job.maxWorkers !== null && job.maxWorkers !== undefined && job.maxWorkers > 0 && dayCount >= job.maxWorkers && dayResp !== "accepted"; const daySpots = job.maxWorkers ? dayCount + "/" + job.maxWorkers + " spots" : dayCount + " confirmed"; return (<div key={d} className="bg-white rounded-xl border border-[#e5dac9] p-2.5 space-y-2"><div className="flex items-center justify-between gap-2"><span className="text-xs font-bold text-[#2c1810]">{formatDateWithWeekday(d)}</span><span className="text-[11px] font-semibold text-[#6b5144]">{daySpots}</span></div><div className="grid grid-cols-2 gap-2"><button type="button" disabled={dayFull} onClick={() => onRespondDay(job, d, "accepted")} aria-pressed={dayResp === "accepted"} className={`py-2.5 px-2 rounded-xl text-xs font-bold border ${dayResp === "accepted" ? "bg-emerald-700 text-white border-emerald-700" : dayFull ? "bg-stone-100 text-stone-400 border-stone-200 cursor-not-allowed" : "bg-white text-emerald-800 border-emerald-300"}`}>{dayFull ? "Day Full" : dayResp === "accepted" ? "✓ Can work it" : "I can work it"}</button><button type="button" disabled={dayResp === "declined"} onClick={() => setConfirmDecline({job, dateISO: d})} aria-pressed={dayResp === "declined"} className={`py-2.5 px-2 rounded-xl text-xs font-bold border ${dayResp === "declined" ? "bg-red-700 text-white border-red-700" : "bg-white text-red-800 border-red-300"}`}>{dayResp === "declined" ? "✓ Can't work it" : "I can't"}</button></div>{dayResp === "pending" && (<p className="text-[11px] font-semibold text-amber-800">Awaiting your response for this day</p>)}</div>); })}</div>)} {lockedOut && (
+                        {isMultiDay && (<div className="bg-[#3a2115] rounded-xl p-3 border border-[#c4883e]/30 space-y-2"><p className="text-[10px] font-bold uppercase tracking-wider text-[#c9b18c]">Choose your days — accept only the days you can work</p><div className="grid grid-cols-2 gap-2"><button type="button" onClick={() => onRespond(job, "accepted")} className="py-2.5 px-3 rounded-xl text-xs font-bold bg-emerald-700 text-white">Accept all days</button><button type="button" disabled={myStatus === "declined"} onClick={() => setConfirmDecline({job, dateISO: null})} className="py-2.5 px-3 rounded-xl text-xs font-bold bg-[#3a2115] text-red-800 border border-red-300">Decline all days</button></div>{wDates.map((d) => { const dayResp = getEffectiveDayResponse(job, currentUid, d); const dayCount = getDayAcceptedCount(job, d); const dayFull = job.maxWorkers !== null && job.maxWorkers !== undefined && job.maxWorkers > 0 && dayCount >= job.maxWorkers && dayResp !== "accepted"; const daySpots = job.maxWorkers ? dayCount + "/" + job.maxWorkers + " spots" : dayCount + " confirmed"; return (<div key={d} className="bg-[#3a2115] rounded-xl border border-[#c4883e]/30 p-2.5 space-y-2"><div className="flex items-center justify-between gap-2"><span className="text-xs font-bold text-[#faf6f0]">{formatDateWithWeekday(d)}</span><span className="text-[11px] font-semibold text-[#c9b18c]">{daySpots}</span></div><div className="grid grid-cols-2 gap-2"><button type="button" disabled={dayFull} onClick={() => onRespondDay(job, d, "accepted")} aria-pressed={dayResp === "accepted"} className={`py-2.5 px-2 rounded-xl text-xs font-bold border ${dayResp === "accepted" ? "bg-emerald-700 text-white border-emerald-700" : dayFull ? "bg-stone-100 text-stone-400 border-stone-200 cursor-not-allowed" : "bg-[#3a2115] text-emerald-800 border-emerald-300"}`}>{dayFull ? "Day Full" : dayResp === "accepted" ? "✓ Can work it" : "I can work it"}</button><button type="button" disabled={dayResp === "declined"} onClick={() => setConfirmDecline({job, dateISO: d})} aria-pressed={dayResp === "declined"} className={`py-2.5 px-2 rounded-xl text-xs font-bold border ${dayResp === "declined" ? "bg-red-700 text-white border-red-700" : "bg-[#3a2115] text-red-800 border-red-300"}`}>{dayResp === "declined" ? "✓ Can't work it" : "I can't"}</button></div>{dayResp === "pending" && (<p className="text-[11px] font-semibold text-amber-800">Awaiting your response for this day</p>)}</div>); })}</div>)} {lockedOut && (
                           <div className="bg-red-50 border border-red-200 rounded-xl px-3 py-2 text-xs text-red-800 flex items-center gap-2">
                             <Icon name="lock" className="w-3.5 h-3.5 shrink-0 text-red-600" />
                             <span>All worker spots on this shift have been claimed.</span>
@@ -1684,7 +1684,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                                 ? "bg-emerald-700 text-white border-emerald-700 shadow-sm"
                                 : lockedOut
                                 ? "bg-stone-100 text-stone-400 border-stone-200 cursor-not-allowed"
-                                : "bg-white text-emerald-800 border-emerald-300 hover:bg-emerald-50"
+                                : "bg-[#3a2115] text-emerald-800 border-emerald-300 hover:bg-emerald-50"
                             }`}
                           >
                             <Icon name={lockedOut ? "lock" : "check-circle-2"} className="w-4 h-4" />
@@ -1696,7 +1696,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                             className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border transition ${
                               myStatus === "declined"
                                 ? "bg-red-700 text-white border-red-700 shadow-sm"
-                                : "bg-white text-red-800 border-red-300 hover:bg-red-50"
+                                : "bg-[#3a2115] text-red-800 border-red-300 hover:bg-red-50"
                             }`}
                           >
                             <Icon name="x-circle" className="w-4 h-4" />
@@ -1707,7 +1707,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                         )} <div className="grid grid-cols-2 gap-2 pt-1">
                           <button
                             onClick={onOpenBoard}
-                            className="py-2 px-3 rounded-xl bg-[#f4ede2] hover:bg-[#e5dac9] text-[#2c1810] text-[11px] font-semibold flex items-center justify-center gap-1.5 transition"
+                            className="py-2 px-3 rounded-xl bg-[#2c1810] hover:bg-[#e5dac9] text-[#faf6f0] text-[11px] font-semibold flex items-center justify-center gap-1.5 transition"
                           >
                             <Icon name="message-square" className="w-3.5 h-3.5 text-[#c4883e]" />
                             <span>Job Board & Notes</span>
@@ -1731,9 +1731,9 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
       );
     }
 
-    function SetupWizardView({ calConnected, calLabel, onConnectCalendar, pushStatus, pushMessage, onEnablePush, onFinish, onExit }) { const [step, setStep] = useState(0); const [camMsg, setCamMsg] = useState(""); const [camDone, setCamDone] = useState(false); const [installPrompt, setInstallPrompt] = useState(null); const [installHelpOpen, setInstallHelpOpen] = useState(false); const standalone = sscIsStandalone(); const iosDevice = sscIsIOS(); useEffect(() => { const handler = (e) => { e.preventDefault(); setInstallPrompt(e); }; window.addEventListener("beforeinstallprompt", handler); return () => window.removeEventListener("beforeinstallprompt", handler); }, []); const pushDone = pushStatus === "enabled"; const checkCamera = async () => { setCamMsg("Checking your camera…"); try { if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { setCamMsg("This browser doesn't offer a camera check — that's fine. It will simply ask for permission the first time you clock in."); return; } const stream = await navigator.mediaDevices.getUserMedia({ video: true }); stream.getTracks().forEach((t) => { try { t.stop(); } catch (e) {} }); setCamDone(true); setCamMsg("Camera works — you're all set for clock-in photos."); } catch (e) { setCamMsg("Camera permission wasn't given. No problem — your browser will ask again when you clock in, and you can allow it then."); } }; const doneLine = (label) => (<p className="flex items-center gap-2 text-sm font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2.5"><Icon name="check" className="w-4 h-4" />{label}</p>); const goldBtn = "px-4 py-2.5 rounded-full bg-[#8a6d2b] text-white text-sm font-semibold"; const steps = [ { key: "calendar", icon: "calendar-days", title: "Connect your calendar", done: calConnected, body: (<div><p className="text-sm text-[#5c3d2e] leading-relaxed mb-4">Connect your Google Calendar so your Space Shift jobs show up on your calendar automatically, and schedule changes sync both ways.</p>{calConnected ? doneLine(calLabel) : (<button onClick={onConnectCalendar} className={goldBtn}>Connect Calendar</button>)}</div>) }, { key: "push", icon: "bell", title: "Turn on notifications", done: pushDone, body: (<div><p className="text-sm text-[#5c3d2e] leading-relaxed mb-4">Push notifications mean you never miss a new job, a schedule change, or a time-off decision — even when the app is closed.</p>{pushDone ? doneLine("Push notifications are on for this device") : (<div><button onClick={onEnablePush} className={goldBtn}>Enable push notifications</button>{pushMessage ? (<p className="text-sm mt-3 text-[#5c3d2e]">{pushMessage}</p>) : null}</div>)}</div>) }, { key: "install", icon: "smartphone", title: "Add the app to your Home Screen", done: standalone, body: (<div>{standalone ? doneLine("You're using the installed app — perfect") : iosDevice ? (<div><p className="text-sm text-[#5c3d2e] leading-relaxed mb-3">On iPhone, installing the app is what lets notifications work. It takes ten seconds:</p><ol className="text-sm text-[#5c3d2e] leading-relaxed list-decimal ml-5 space-y-1.5"><li>Tap the <strong>Share</strong> button at the bottom of Safari (the square with an arrow pointing up).</li><li>Scroll down and tap <strong>Add to Home Screen</strong>.</li><li>Tap <strong>Add</strong>, then open Space Shift Crew from your Home Screen from now on.</li></ol></div>) : (<div><p className="text-sm text-[#5c3d2e] leading-relaxed mb-4">Install Space Shift Crew like a regular app — it opens full-screen and notifications work best that way.</p>{installPrompt ? (<button onClick={() => { const p = installPrompt; setInstallPrompt(null); try { p.prompt(); } catch (e) {} }} className={goldBtn}>Install app</button>) : (<p className="text-sm text-[#5c3d2e] leading-relaxed">Open your browser menu (the ⋮ or ⋯ icon) and choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p>)}</div>)}<div className="mt-4"><button type="button" onClick={() => setInstallHelpOpen(true)} className="text-sm font-semibold text-[#6b5144] underline">How do I add it?</button></div></div>) }, { key: "camera", icon: "camera", title: "Camera for clock-in photos", done: camDone, body: (<div><p className="text-sm text-[#5c3d2e] leading-relaxed mb-4">When you clock in and out, the app asks for a quick photo. Your browser will ask for camera permission the first time. You can check it now if you like — this step is optional and never blocks you.</p>{camDone ? doneLine("Camera checked — it works") : (<button onClick={checkCamera} className={goldBtn}>Check camera</button>)}{camMsg ? (<p className="text-sm mt-3 text-[#5c3d2e]">{camMsg}</p>) : null}</div>) } ]; const current = steps[step]; const isLast = step === steps.length - 1; const advance = () => { if (isLast) { onFinish(); } else { setStep(step + 1); } }; return (<div className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4"><div className="bg-[#faf6f0] text-[#2c1810] w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl border border-[#c4883e]/40 overflow-hidden max-h-[94vh] flex flex-col"><div className="bg-[#2c1810] text-[#faf6f0] px-5 py-4 flex items-start justify-between gap-3 shrink-0"><div><p className="font-cinzel text-sm font-semibold tracking-wider uppercase">Welcome to Space Shift Crew</p><p className="text-xs text-[#e5dac9]/80 mt-1 leading-relaxed">Let's get you set up — about a minute. You can skip anything and change it later in Settings.</p></div><button type="button" onClick={onExit} aria-label="Exit setup" className="p-1.5 rounded-lg text-[#e5dac9] hover:text-white hover:bg-[#3e2318] transition shrink-0"><Icon name="x" className="w-4 h-4" /></button></div><div className="px-5 py-4 overflow-y-auto"><div className="flex items-center gap-1.5 mb-1">{steps.map((s, i) => (<span key={s.key} className={`w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-bold border ${i === step ? "bg-[#8a6d2b] text-white border-[#8a6d2b]" : s.done ? "bg-emerald-100 text-emerald-800 border-emerald-300" : "bg-white text-[#8a7060] border-[#e5dac9]"}`}>{s.done ? "✓" : i + 1}</span>))}<span className="ml-2 text-[11px] font-semibold text-[#8a7060] uppercase tracking-wider">Step {step + 1} of {steps.length}</span></div><div className="flex items-center gap-2.5 mt-3 mb-2"><span className="w-10 h-10 rounded-full bg-[#c4883e]/20 border border-[#c4883e]/40 flex items-center justify-center shrink-0"><Icon name={current.icon} className="w-5 h-5 text-[#8a6d2b]" /></span><h3 className="font-cinzel text-lg font-semibold text-[#2c1810] leading-snug">{current.title}</h3>{current.done ? (<span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">Done</span>) : null}</div>{current.body}</div><div className="px-5 py-4 flex items-center justify-between gap-3 border-t border-[#e5dac9] shrink-0"><button type="button" onClick={advance} className="text-sm font-semibold text-[#6b5144] underline px-2 py-2">Skip</button><button type="button" onClick={advance} className="px-6 py-2.5 rounded-full bg-[#8a6d2b] text-white text-sm font-semibold">{isLast ? "Finish" : "Next"}</button></div></div>{installHelpOpen ? (<div className="fixed inset-0 z-[70] bg-black/60 flex items-end sm:items-center justify-center sm:p-4" onClick={() => setInstallHelpOpen(false)}><div className="bg-[#faf6f0] text-[#2c1810] w-full max-w-sm rounded-t-3xl sm:rounded-3xl shadow-2xl border border-[#c4883e]/40 max-h-[88vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}><div className="px-5 py-4 flex items-start justify-between gap-3 border-b border-[#e5dac9]"><h4 className="font-cinzel text-base font-semibold text-[#2c1810] leading-snug">Adding Space Shift to your Home Screen</h4><button type="button" onClick={() => setInstallHelpOpen(false)} aria-label="Close help" className="p-1.5 rounded-lg text-[#6b5144] hover:bg-[#efe6d8] transition shrink-0"><Icon name="x" className="w-4 h-4" /></button></div><div className="px-5 py-4 space-y-4 text-sm text-[#5c3d2e] leading-relaxed"><p>Installing puts a Space Shift icon right on your Home Screen. It opens full-screen like a regular app, and notifications work best that way.</p><div><p className="font-semibold text-[#2c1810] mb-1">Android (Chrome)</p><ol className="list-decimal ml-5 space-y-1"><li>Tap the <strong>⋮ menu</strong> at the top right of Chrome.</li><li>Tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li><li>Tap <strong>Install</strong> (or <strong>Add</strong>) — done! The Space Shift icon is now on your Home Screen.</li></ol></div><div><p className="font-semibold text-[#2c1810] mb-1">iPhone (Safari)</p><ol className="list-decimal ml-5 space-y-1"><li>Tap the <strong>Share</strong> button (the square with an arrow pointing up).</li><li>Scroll down and tap <strong>Add to Home Screen</strong>.</li><li>Tap <strong>Add</strong> — done!</li></ol></div><p><strong className="text-[#2c1810]">Can't find the option?</strong> Use Chrome on Android or Safari on iPhone. Some other browsers — like DuckDuckGo, or the browser that opens inside another app — hide the install option. If you don't see it, open this app's link in Chrome or Safari and try again.</p><button type="button" onClick={() => setInstallHelpOpen(false)} className="px-5 py-2.5 rounded-full bg-[#8a6d2b] text-white text-sm font-semibold w-full">Close</button></div></div></div>) : null}</div>); }
-    function SpotlightTourOverlay({ stepNumber, totalSteps, title, text, rect, isLast, onBack, onNext, onSkip, actionLabel, onStepAction }) { const vh = typeof window !== "undefined" ? window.innerHeight : 700; let cardStyle = { left: 12, right: 12, bottom: 92 }; if (rect) { const spaceBelow = vh - (rect.top + rect.height); if (spaceBelow > 260) { cardStyle = { left: 12, right: 12, top: rect.top + rect.height + 14 }; } else if (rect.top > 260) { cardStyle = { left: 12, right: 12, bottom: vh - rect.top + 14 }; } } return (<div><div className="fixed inset-0" style={{ zIndex: 80 }}></div>{rect ? (<div style={{ position: "fixed", top: Math.max(0, rect.top - 6), left: Math.max(0, rect.left - 6), width: rect.width + 12, height: rect.height + 12, borderRadius: 14, border: "2px solid #c4883e", boxShadow: "0 0 0 9999px rgba(24,12,6,0.72)", zIndex: 85, pointerEvents: "none" }}></div>) : (<div className="fixed inset-0" style={{ zIndex: 84, background: "rgba(24,12,6,0.72)" }}></div>)}<div className="fixed" style={{ left: cardStyle.left, right: cardStyle.right, top: cardStyle.top, bottom: cardStyle.bottom, zIndex: 90 }}><div className="bg-[#faf6f0] text-[#2c1810] rounded-2xl shadow-2xl border border-[#c4883e]/50 p-4 max-w-md mx-auto"><p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#9a6321] mb-1">Tour · Step {stepNumber} of {totalSteps}</p><h3 className="font-cinzel text-base font-semibold mb-1">{title}</h3><p className="text-sm text-[#5c3d2e] leading-relaxed mb-3">{text}</p>{actionLabel && onStepAction ? (<button type="button" onClick={onStepAction} className="w-full py-2.5 rounded-full bg-[#8a6d2b] text-white text-sm font-semibold mb-3">{actionLabel}</button>) : null}<div className="flex items-center justify-between gap-2"><div>{stepNumber > 1 ? (<button type="button" onClick={onBack} className="px-4 py-2 rounded-full bg-white text-[#2e2a22] text-sm font-semibold border border-[#e5dac9]">Back</button>) : (<span></span>)}</div><button type="button" onClick={onNext} className="px-5 py-2 rounded-full bg-[#8a6d2b] text-white text-sm font-semibold">{isLast ? "Done" : "Next"}</button></div><button type="button" onClick={onSkip} className="w-full mt-3 py-1 text-sm font-bold text-[#9a6321] underline">Skip tour</button><p className="text-[11px] text-[#8a7060] text-center mt-0.5">You can find this tour anytime in the Settings tab.</p></div></div></div>); }
-    function Card({ className = "", children }) { return (<div className={"bg-white rounded-2xl border border-[#e5dac9] shadow-sm p-4 " + className}>{children}</div>); } function SectionTitle({ icon, children }) { return (<h2 className="text-lg font-bold text-[#2e2a22] mb-3 flex items-center gap-2">{icon ? (<Icon name={icon} className="w-5 h-5 text-[#8a6d2b]" />) : null}{children}</h2>); } function SettingsView({pushDiagnostics,  notificationPrefs, pushStatus, pushMessage, onEnablePush, onTogglePref, onConnectCalendar, onDisconnectCalendar, onRefreshPushStatus, onStartSetupTour }) { useEffect(() => { if (onRefreshPushStatus) onRefreshPushStatus(); }, []); const prefs = notificationPrefs || {}; const isOn = (key) => prefs[key] !== false; const perm = (typeof Notification !== "undefined" && Notification.permission) || "default"; const statusText = pushStatus === "enabled" ? "Enabled on this device" : perm === "denied" ? "Blocked by browser" : pushStatus === "unsupported" ? "Not supported in this browser" : "Not enabled"; const calLabel = calendarConnectedLabel(); const calConnected = calLabel !== "Connect Calendar"; const types = [["newJob", "New job available", ""], ["spotOpen", "A spot opens up", ""], ["jobAccepted", "Crew accepts a job", "Owner alert"], ["jobDeclined", "Crew declines a job", "Owner alert"], ["clockIn", "Crew clocks in", "Owner alert"], ["clockOut", "Crew clocks out", "Owner alert"], ["photoSubmitted", "Crew submits a clock photo", "Owner alert"], ["jobChanged", "A job is changed", "Owner alert"], ["timeOffRequest", "Crew requests time off", "Owner alert"], ["timeOffDecision", "Time off approved/denied", ""], ["jobBoard", "New Job Board post", ""]]; return (<div><SectionTitle icon="settings">Notification Settings</SectionTitle><Card className="mb-4"><div className="font-semibold mb-1">App setup & tour</div><p className="text-sm text-[#8a7a5c] mb-3">New here, or want a refresher? Run the first-time setup checklist — calendar, notifications, installing the app, camera, and your days off — then take the guided tour of the app.</p><button onClick={onStartSetupTour} className="px-4 py-2 rounded-full bg-[#8a6d2b] text-white text-sm font-semibold">Start setup & tour</button></Card><Card className="mb-4"><div className="font-semibold mb-1">Push notifications</div><p className="text-sm text-[#8a7a5c] mb-2">Status: {statusText}</p> {pushStatus !== "enabled" && pushDiagnostics ? (<div className="text-xs text-[#8a7a5c] mb-3"><p>PushManager: {pushDiagnostics.hasPushManager ? "yes" : "no"} · ServiceWorker: {pushDiagnostics.hasServiceWorker ? "yes" : "no"} · Notification API: {pushDiagnostics.hasNotificationApi ? "yes" : "no"} (permission: {pushDiagnostics.notificationPermission}) · IndexedDB: {pushDiagnostics.hasIndexedDb === "error" ? "error" : pushDiagnostics.hasIndexedDb ? "ok" : "no"} · Firebase supported: {pushDiagnostics.firebaseIsSupported === "n/a" ? "n/a" : pushDiagnostics.firebaseIsSupported === "error" ? "error" : pushDiagnostics.firebaseIsSupported ? "yes" : "no"} · Standalone: {pushDiagnostics.isStandalone ? "yes" : "no"}</p><p className="break-all">{pushDiagnostics.userAgent}</p></div>) : null}<p className="text-sm text-[#8a7a5c] mb-3">On iPhone, first add this app to your Home Screen (Share &gt; Add to Home Screen), then open it from there and enable push.</p><button onClick={onEnablePush} className="px-4 py-2 rounded-full bg-[#8a6d2b] text-white text-sm font-semibold">Enable push notifications</button>{pushMessage ? (<p className="text-sm mt-2">{pushMessage}</p>) : null}</Card><Card className="mb-4"><div className="font-semibold mb-1">Google Calendar</div><p className="text-sm text-[#8a7a5c] mb-3">{calConnected ? calLabel : "Not connected"}</p>{calConnected ? (<button onClick={onDisconnectCalendar} className="px-4 py-2 rounded-full bg-white text-[#2e2a22] text-sm font-semibold border border-[#e5dac9]">Disconnect</button>) : (<button onClick={onConnectCalendar} className="px-4 py-2 rounded-full bg-[#8a6d2b] text-white text-sm font-semibold">Connect Calendar</button>)}</Card><Card><div className="font-semibold mb-1">Notification types</div><p className="text-sm text-[#8a7a5c] mb-3">Choose which notifications you receive. All types are on unless you turn one off.</p>{types.map(([key, label, tag]) => (<label key={key} className="flex items-center justify-between gap-3 py-2 border-b border-[#efe7d6] last:border-b-0"><span className="text-sm">{label}{tag ? (<span className="ml-2 text-xs text-[#8a7a5c]">({tag})</span>) : null}</span><input type="checkbox" checked={isOn(key)} onChange={(e) => onTogglePref(key, e.target.checked)} className="w-5 h-5 accent-[#8a6d2b]" /></label>))}</Card></div>); } function JobBoardView({ jobs, jobUpdates, isOwner, onPostUpdate, onUpdateSiteNotes, onOpenPhoto, onDeleteUpdate, currentUid }) { const canDeleteUpdate = (upd) => isOwner || (currentUid && upd.authorId && upd.authorId === currentUid);
+    function SetupWizardView({ calConnected, calLabel, onConnectCalendar, pushStatus, pushMessage, onEnablePush, onFinish, onExit }) { const [step, setStep] = useState(0); const [camMsg, setCamMsg] = useState(""); const [camDone, setCamDone] = useState(false); const [installPrompt, setInstallPrompt] = useState(null); const [installHelpOpen, setInstallHelpOpen] = useState(false); const standalone = sscIsStandalone(); const iosDevice = sscIsIOS(); useEffect(() => { const handler = (e) => { e.preventDefault(); setInstallPrompt(e); }; window.addEventListener("beforeinstallprompt", handler); return () => window.removeEventListener("beforeinstallprompt", handler); }, []); const pushDone = pushStatus === "enabled"; const checkCamera = async () => { setCamMsg("Checking your camera…"); try { if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { setCamMsg("This browser doesn't offer a camera check — that's fine. It will simply ask for permission the first time you clock in."); return; } const stream = await navigator.mediaDevices.getUserMedia({ video: true }); stream.getTracks().forEach((t) => { try { t.stop(); } catch (e) {} }); setCamDone(true); setCamMsg("Camera works — you're all set for clock-in photos."); } catch (e) { setCamMsg("Camera permission wasn't given. No problem — your browser will ask again when you clock in, and you can allow it then."); } }; const doneLine = (label) => (<p className="flex items-center gap-2 text-sm font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2.5"><Icon name="check" className="w-4 h-4" />{label}</p>); const goldBtn = "px-4 py-2.5 rounded-full bg-[#8a6d2b] text-white text-sm font-semibold"; const steps = [ { key: "calendar", icon: "calendar-days", title: "Connect your calendar", done: calConnected, body: (<div><p className="text-sm text-[#e8dcc4] leading-relaxed mb-4">Connect your Google Calendar so your Space Shift jobs show up on your calendar automatically, and schedule changes sync both ways.</p>{calConnected ? doneLine(calLabel) : (<button onClick={onConnectCalendar} className={goldBtn}>Connect Calendar</button>)}</div>) }, { key: "push", icon: "bell", title: "Turn on notifications", done: pushDone, body: (<div><p className="text-sm text-[#e8dcc4] leading-relaxed mb-4">Push notifications mean you never miss a new job, a schedule change, or a time-off decision — even when the app is closed.</p>{pushDone ? doneLine("Push notifications are on for this device") : (<div><button onClick={onEnablePush} className={goldBtn}>Enable push notifications</button>{pushMessage ? (<p className="text-sm mt-3 text-[#e8dcc4]">{pushMessage}</p>) : null}</div>)}</div>) }, { key: "install", icon: "smartphone", title: "Add the app to your Home Screen", done: standalone, body: (<div>{standalone ? doneLine("You're using the installed app — perfect") : iosDevice ? (<div><p className="text-sm text-[#e8dcc4] leading-relaxed mb-3">On iPhone, installing the app is what lets notifications work. It takes ten seconds:</p><ol className="text-sm text-[#e8dcc4] leading-relaxed list-decimal ml-5 space-y-1.5"><li>Tap the <strong>Share</strong> button at the bottom of Safari (the square with an arrow pointing up).</li><li>Scroll down and tap <strong>Add to Home Screen</strong>.</li><li>Tap <strong>Add</strong>, then open Space Shift Crew from your Home Screen from now on.</li></ol></div>) : (<div><p className="text-sm text-[#e8dcc4] leading-relaxed mb-4">Install Space Shift Crew like a regular app — it opens full-screen and notifications work best that way.</p>{installPrompt ? (<button onClick={() => { const p = installPrompt; setInstallPrompt(null); try { p.prompt(); } catch (e) {} }} className={goldBtn}>Install app</button>) : (<p className="text-sm text-[#e8dcc4] leading-relaxed">Open your browser menu (the ⋮ or ⋯ icon) and choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p>)}</div>)}<div className="mt-4"><button type="button" onClick={() => setInstallHelpOpen(true)} className="text-sm font-semibold text-[#c9b18c] underline">How do I add it?</button></div></div>) }, { key: "camera", icon: "camera", title: "Camera for clock-in photos", done: camDone, body: (<div><p className="text-sm text-[#e8dcc4] leading-relaxed mb-4">When you clock in and out, the app asks for a quick photo. Your browser will ask for camera permission the first time. You can check it now if you like — this step is optional and never blocks you.</p>{camDone ? doneLine("Camera checked — it works") : (<button onClick={checkCamera} className={goldBtn}>Check camera</button>)}{camMsg ? (<p className="text-sm mt-3 text-[#e8dcc4]">{camMsg}</p>) : null}</div>) } ]; const current = steps[step]; const isLast = step === steps.length - 1; const advance = () => { if (isLast) { onFinish(); } else { setStep(step + 1); } }; return (<div className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4"><div className="bg-[#3a2115] text-[#faf6f0] w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl border border-[#c4883e]/40 overflow-hidden max-h-[94vh] flex flex-col"><div className="bg-[#2c1810] text-[#faf6f0] px-5 py-4 flex items-start justify-between gap-3 shrink-0"><div><p className="font-cinzel text-sm font-semibold tracking-wider uppercase">Welcome to Space Shift Crew</p><p className="text-xs text-[#e5dac9]/80 mt-1 leading-relaxed">Let's get you set up — about a minute. You can skip anything and change it later in Settings.</p></div><button type="button" onClick={onExit} aria-label="Exit setup" className="p-1.5 rounded-lg text-[#e5dac9] hover:text-white hover:bg-[#3e2318] transition shrink-0"><Icon name="x" className="w-4 h-4" /></button></div><div className="px-5 py-4 overflow-y-auto"><div className="flex items-center gap-1.5 mb-1">{steps.map((s, i) => (<span key={s.key} className={`w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-bold border ${i === step ? "bg-[#8a6d2b] text-white border-[#8a6d2b]" : s.done ? "bg-emerald-100 text-emerald-800 border-emerald-300" : "bg-[#3a2115] text-[#c9b18c] border-[#c4883e]/30"}`}>{s.done ? "✓" : i + 1}</span>))}<span className="ml-2 text-[11px] font-semibold text-[#c9b18c] uppercase tracking-wider">Step {step + 1} of {steps.length}</span></div><div className="flex items-center gap-2.5 mt-3 mb-2"><span className="w-10 h-10 rounded-full bg-[#c4883e]/20 border border-[#c4883e]/40 flex items-center justify-center shrink-0"><Icon name={current.icon} className="w-5 h-5 text-[#c4883e]" /></span><h3 className="font-cinzel text-lg font-semibold text-[#faf6f0] leading-snug">{current.title}</h3>{current.done ? (<span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">Done</span>) : null}</div>{current.body}</div><div className="px-5 py-4 flex items-center justify-between gap-3 border-t border-[#c4883e]/30 shrink-0"><button type="button" onClick={advance} className="text-sm font-semibold text-[#c9b18c] underline px-2 py-2">Skip</button><button type="button" onClick={advance} className="px-6 py-2.5 rounded-full bg-[#8a6d2b] text-white text-sm font-semibold">{isLast ? "Finish" : "Next"}</button></div></div>{installHelpOpen ? (<div className="fixed inset-0 z-[70] bg-black/60 flex items-end sm:items-center justify-center sm:p-4" onClick={() => setInstallHelpOpen(false)}><div className="bg-[#3a2115] text-[#faf6f0] w-full max-w-sm rounded-t-3xl sm:rounded-3xl shadow-2xl border border-[#c4883e]/40 max-h-[88vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}><div className="px-5 py-4 flex items-start justify-between gap-3 border-b border-[#c4883e]/30"><h4 className="font-cinzel text-base font-semibold text-[#faf6f0] leading-snug">Adding Space Shift to your Home Screen</h4><button type="button" onClick={() => setInstallHelpOpen(false)} aria-label="Close help" className="p-1.5 rounded-lg text-[#c9b18c] hover:bg-[#efe6d8] transition shrink-0"><Icon name="x" className="w-4 h-4" /></button></div><div className="px-5 py-4 space-y-4 text-sm text-[#e8dcc4] leading-relaxed"><p>Installing puts a Space Shift icon right on your Home Screen. It opens full-screen like a regular app, and notifications work best that way.</p><div><p className="font-semibold text-[#faf6f0] mb-1">Android (Chrome)</p><ol className="list-decimal ml-5 space-y-1"><li>Tap the <strong>⋮ menu</strong> at the top right of Chrome.</li><li>Tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li><li>Tap <strong>Install</strong> (or <strong>Add</strong>) — done! The Space Shift icon is now on your Home Screen.</li></ol></div><div><p className="font-semibold text-[#faf6f0] mb-1">iPhone (Safari)</p><ol className="list-decimal ml-5 space-y-1"><li>Tap the <strong>Share</strong> button (the square with an arrow pointing up).</li><li>Scroll down and tap <strong>Add to Home Screen</strong>.</li><li>Tap <strong>Add</strong> — done!</li></ol></div><p><strong className="text-[#faf6f0]">Can't find the option?</strong> Use Chrome on Android or Safari on iPhone. Some other browsers — like DuckDuckGo, or the browser that opens inside another app — hide the install option. If you don't see it, open this app's link in Chrome or Safari and try again.</p><button type="button" onClick={() => setInstallHelpOpen(false)} className="px-5 py-2.5 rounded-full bg-[#8a6d2b] text-white text-sm font-semibold w-full">Close</button></div></div></div>) : null}</div>); }
+    function SpotlightTourOverlay({ stepNumber, totalSteps, title, text, rect, isLast, onBack, onNext, onSkip, actionLabel, onStepAction }) { const vh = typeof window !== "undefined" ? window.innerHeight : 700; let cardStyle = { left: 12, right: 12, bottom: 92 }; if (rect) { const spaceBelow = vh - (rect.top + rect.height); if (spaceBelow > 260) { cardStyle = { left: 12, right: 12, top: rect.top + rect.height + 14 }; } else if (rect.top > 260) { cardStyle = { left: 12, right: 12, bottom: vh - rect.top + 14 }; } } return (<div><div className="fixed inset-0" style={{ zIndex: 80 }}></div>{rect ? (<div style={{ position: "fixed", top: Math.max(0, rect.top - 6), left: Math.max(0, rect.left - 6), width: rect.width + 12, height: rect.height + 12, borderRadius: 14, border: "2px solid #c4883e", boxShadow: "0 0 0 9999px rgba(24,12,6,0.72)", zIndex: 85, pointerEvents: "none" }}></div>) : (<div className="fixed inset-0" style={{ zIndex: 84, background: "rgba(24,12,6,0.72)" }}></div>)}<div className="fixed" style={{ left: cardStyle.left, right: cardStyle.right, top: cardStyle.top, bottom: cardStyle.bottom, zIndex: 90 }}><div className="bg-[#3a2115] text-[#faf6f0] rounded-2xl shadow-2xl border border-[#c4883e]/50 p-4 max-w-md mx-auto"><p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#9a6321] mb-1">Tour · Step {stepNumber} of {totalSteps}</p><h3 className="font-cinzel text-base font-semibold mb-1">{title}</h3><p className="text-sm text-[#e8dcc4] leading-relaxed mb-3">{text}</p>{actionLabel && onStepAction ? (<button type="button" onClick={onStepAction} className="w-full py-2.5 rounded-full bg-[#8a6d2b] text-white text-sm font-semibold mb-3">{actionLabel}</button>) : null}<div className="flex items-center justify-between gap-2"><div>{stepNumber > 1 ? (<button type="button" onClick={onBack} className="px-4 py-2 rounded-full bg-[#3a2115] text-[#faf6f0] text-sm font-semibold border border-[#c4883e]/30">Back</button>) : (<span></span>)}</div><button type="button" onClick={onNext} className="px-5 py-2 rounded-full bg-[#8a6d2b] text-white text-sm font-semibold">{isLast ? "Done" : "Next"}</button></div><button type="button" onClick={onSkip} className="w-full mt-3 py-1 text-sm font-bold text-[#9a6321] underline">Skip tour</button><p className="text-[11px] text-[#c9b18c] text-center mt-0.5">You can find this tour anytime in the Settings tab.</p></div></div></div>); }
+    function Card({ className = "", children }) { return (<div className={"bg-[#3a2115] rounded-2xl border border-[#c4883e]/25 shadow-sm p-4 " + className}>{children}</div>); } function SectionTitle({ icon, children }) { return (<h2 className="text-lg font-bold text-[#faf6f0] mb-3 flex items-center gap-2">{icon ? (<Icon name={icon} className="w-5 h-5 text-[#c4883e]" />) : null}{children}</h2>); } function SettingsView({pushDiagnostics,  notificationPrefs, pushStatus, pushMessage, onEnablePush, onTogglePref, onConnectCalendar, onDisconnectCalendar, onRefreshPushStatus, onStartSetupTour }) { useEffect(() => { if (onRefreshPushStatus) onRefreshPushStatus(); }, []); const prefs = notificationPrefs || {}; const isOn = (key) => prefs[key] !== false; const perm = (typeof Notification !== "undefined" && Notification.permission) || "default"; const statusText = pushStatus === "enabled" ? "Enabled on this device" : perm === "denied" ? "Blocked by browser" : pushStatus === "unsupported" ? "Not supported in this browser" : "Not enabled"; const calLabel = calendarConnectedLabel(); const calConnected = calLabel !== "Connect Calendar"; const types = [["newJob", "New job available", ""], ["spotOpen", "A spot opens up", ""], ["jobAccepted", "Crew accepts a job", "Owner alert"], ["jobDeclined", "Crew declines a job", "Owner alert"], ["clockIn", "Crew clocks in", "Owner alert"], ["clockOut", "Crew clocks out", "Owner alert"], ["photoSubmitted", "Crew submits a clock photo", "Owner alert"], ["jobChanged", "A job is changed", "Owner alert"], ["timeOffRequest", "Crew requests time off", "Owner alert"], ["timeOffDecision", "Time off approved/denied", ""], ["jobBoard", "New Job Board post", ""]]; return (<div><SectionTitle icon="settings">Notification Settings</SectionTitle><Card className="mb-4"><div className="font-semibold mb-1">App setup & tour</div><p className="text-sm text-[#bfa77f] mb-3">New here, or want a refresher? Run the first-time setup checklist — calendar, notifications, installing the app, camera, and your days off — then take the guided tour of the app.</p><button onClick={onStartSetupTour} className="px-4 py-2 rounded-full bg-[#8a6d2b] text-white text-sm font-semibold">Start setup & tour</button></Card><Card className="mb-4"><div className="font-semibold mb-1">Push notifications</div><p className="text-sm text-[#bfa77f] mb-2">Status: {statusText}</p> {pushStatus !== "enabled" && pushDiagnostics ? (<div className="text-xs text-[#bfa77f] mb-3"><p>PushManager: {pushDiagnostics.hasPushManager ? "yes" : "no"} · ServiceWorker: {pushDiagnostics.hasServiceWorker ? "yes" : "no"} · Notification API: {pushDiagnostics.hasNotificationApi ? "yes" : "no"} (permission: {pushDiagnostics.notificationPermission}) · IndexedDB: {pushDiagnostics.hasIndexedDb === "error" ? "error" : pushDiagnostics.hasIndexedDb ? "ok" : "no"} · Firebase supported: {pushDiagnostics.firebaseIsSupported === "n/a" ? "n/a" : pushDiagnostics.firebaseIsSupported === "error" ? "error" : pushDiagnostics.firebaseIsSupported ? "yes" : "no"} · Standalone: {pushDiagnostics.isStandalone ? "yes" : "no"}</p><p className="break-all">{pushDiagnostics.userAgent}</p></div>) : null}<p className="text-sm text-[#bfa77f] mb-3">On iPhone, first add this app to your Home Screen (Share &gt; Add to Home Screen), then open it from there and enable push.</p><button onClick={onEnablePush} className="px-4 py-2 rounded-full bg-[#8a6d2b] text-white text-sm font-semibold">Enable push notifications</button>{pushMessage ? (<p className="text-sm mt-2">{pushMessage}</p>) : null}</Card><Card className="mb-4"><div className="font-semibold mb-1">Google Calendar</div><p className="text-sm text-[#bfa77f] mb-3">{calConnected ? calLabel : "Not connected"}</p>{calConnected ? (<button onClick={onDisconnectCalendar} className="px-4 py-2 rounded-full bg-[#3a2115] text-[#faf6f0] text-sm font-semibold border border-[#c4883e]/30">Disconnect</button>) : (<button onClick={onConnectCalendar} className="px-4 py-2 rounded-full bg-[#8a6d2b] text-white text-sm font-semibold">Connect Calendar</button>)}</Card><Card><div className="font-semibold mb-1">Notification types</div><p className="text-sm text-[#bfa77f] mb-3">Choose which notifications you receive. All types are on unless you turn one off.</p>{types.map(([key, label, tag]) => (<label key={key} className="flex items-center justify-between gap-3 py-2 border-b border-[#c4883e]/25 last:border-b-0"><span className="text-sm">{label}{tag ? (<span className="ml-2 text-xs text-[#bfa77f]">({tag})</span>) : null}</span><input type="checkbox" checked={isOn(key)} onChange={(e) => onTogglePref(key, e.target.checked)} className="w-5 h-5 accent-[#8a6d2b]" /></label>))}</Card></div>); } function JobBoardView({ jobs, jobUpdates, isOwner, onPostUpdate, onUpdateSiteNotes, onOpenPhoto, onDeleteUpdate, currentUid }) { const canDeleteUpdate = (upd) => isOwner || (currentUid && upd.authorId && upd.authorId === currentUid);
       const [selectedJobId, setSelectedJobId] = useState("");
       const [postType, setPostType] = useState("progress");
       const [postText, setPostText] = useState("");
@@ -1789,24 +1789,24 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
       return (
         <div className="space-y-5">
           <div>
-            <h2 className="font-cinzel text-xl font-semibold tracking-wide text-[#2c1810]">Job Handoff & Updates</h2>
-            <p className="text-xs text-[#6b5144]">Select a job below to share progress, damage photos & other site notes</p>
+            <h2 className="font-cinzel text-xl font-semibold tracking-wide text-[#faf6f0]">Job Handoff & Updates</h2>
+            <p className="text-xs text-[#c9b18c]">Select a job below to share progress, damage photos & other site notes</p>
           </div>
 
           <DiamondDivider />
 
           {jobs.length === 0 ? (
-            <div className="bg-[#f4ede2]/70 border border-[#e5dac9] rounded-2xl p-8 text-center">
+            <div className="bg-[#2c1810]/70 border border-[#c4883e]/30 rounded-2xl p-8 text-center">
               <Icon name="message-square" className="w-8 h-8 text-[#c4883e] mx-auto mb-2" />
-              <p className="font-cinzel text-sm font-semibold text-[#2c1810]">No Accessible Jobs Yet</p>
-              <p className="text-xs text-[#6b5144] mt-1">
+              <p className="font-cinzel text-sm font-semibold text-[#faf6f0]">No Accessible Jobs Yet</p>
+              <p className="text-xs text-[#c9b18c] mt-1">
                 Once you are assigned to a project, you can post progress and site notes here.
               </p>
             </div>
           ) : (
             <>
-              <div className="bg-[#2c1810] text-[#faf6f0] rounded-2xl p-4 border border-[#c4883e]/40 shadow-md">
-                <label className="block text-[10px] font-bold uppercase tracking-[0.18em] text-[#e8b878] mb-1.5">
+              <div className="bg-[#c4883e] text-[#2c1810] rounded-2xl p-5 border-2 border-[#e8b878] shadow-lg">
+                <label className="block text-xs font-bold uppercase tracking-[0.18em] text-[#2c1810] mb-2">
                   ♦ Select Active or Past Project
                 </label>
                 <div className="relative">
@@ -1816,7 +1816,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                       setSelectedJobId(e.target.value);
                       setEditingNotes(false);
                     }}
-                    className="w-full appearance-none px-3.5 py-2.5 pr-9 rounded-xl bg-[#faf6f0] text-[#2c1810] font-semibold text-xs border border-[#c4883e] focus:outline-none"
+                    className="w-full appearance-none px-4 py-3.5 pr-10 rounded-xl bg-[#2c1810] text-[#faf6f0] font-semibold text-base border-2 border-[#2c1810] focus:outline-none"
                   >
                     {jobs.map((j) => (
                       <option key={j.id} value={j.id}>
@@ -1824,7 +1824,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                       </option>
                     ))}
                   </select>
-                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#2c1810]">
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#faf6f0]">
                     <Icon name="chevron-down" className="w-4 h-4" />
                   </span>
                 </div>
@@ -1832,7 +1832,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
 
               {activeJob && (
                 <>
-                  <div className="bg-white rounded-2xl border border-[#e5dac9] p-4 shadow-sm space-y-3">
+                  <div className="bg-[#3a2115] rounded-2xl border border-[#c4883e]/30 p-4 shadow-sm space-y-3">
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <div className="flex flex-wrap items-center gap-1.5 mb-1">
@@ -1844,12 +1844,12 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                           )}
                           <CapacityBadge job={activeJob} />
                         </div>
-                        <p className="text-xs font-bold text-[#8f5f24] mb-0.5 flex items-center gap-1">
+                        <p className="text-xs font-bold text-[#e8b878] mb-0.5 flex items-center gap-1">
                           <Icon name="calendar" className="w-3.5 h-3.5 text-[#c4883e]" />
                           <span>{formatJobDateRange(activeJob)}</span>
                         </p>
-                        <h3 className="font-cinzel text-base font-semibold text-[#2c1810]">{activeJob.title}</h3>{activeJob.photoFolderLink ? (<a href={activeJob.photoFolderLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 mt-1 text-xs font-semibold text-[#1565C0] hover:underline">📷 Job Photos</a>) : null}
-                        <p className="text-xs text-[#6b5144] flex items-center gap-1 mt-0.5">
+                        <h3 className="font-cinzel text-base font-semibold text-[#faf6f0]">{activeJob.title}</h3>{activeJob.photoFolderLink ? (<a href={activeJob.photoFolderLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 mt-1 text-xs font-semibold text-[#1565C0] hover:underline">📷 Job Photos</a>) : null}
+                        <p className="text-xs text-[#c9b18c] flex items-center gap-1 mt-0.5">
                           <Icon name="map-pin" className="w-3.5 h-3.5 text-[#c4883e]" />
                           <span>{activeJob.address}</span>
                         </p>
@@ -1860,7 +1860,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                           setNotesDraft(activeJob.siteNotes || "");
                           setEditingNotes(!editingNotes);
                         }}
-                        className={isOwner ? "text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-[#f4ede2] text-[#2c1810] hover:bg-[#e5dac9] transition shrink-0 flex items-center gap-1" : "hidden"}
+                        className={isOwner ? "text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-[#2c1810] text-[#faf6f0] hover:bg-[#e5dac9] transition shrink-0 flex items-center gap-1" : "hidden"}
                       >
                         <Icon name="key-round" className="w-3 h-3 text-[#c4883e]" />
                         <span>{editingNotes ? "Cancel" : "Edit Notes"}</span>
@@ -1868,13 +1868,13 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                     </div>
 
                     {isMultiDay && (
-                      <div className="bg-[#faf6f0] rounded-xl p-3 border border-[#e5dac9]">
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-[#6b5144] mb-1.5">
+                      <div className="bg-[#3a2115] rounded-xl p-3 border border-[#c4883e]/30">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-[#c9b18c] mb-1.5">
                           Scheduled Work Days Within Project Span
                         </p>
                         <div className="flex flex-wrap gap-1.5">
                           {workingDates.map((d) => (
-                            <span key={d} className="text-[11px] font-semibold px-2.5 py-0.5 rounded-lg bg-white border border-[#dccdb8] text-[#2c1810]">
+                            <span key={d} className="text-[11px] font-semibold px-2.5 py-0.5 rounded-lg bg-[#3a2115] border border-[#c4883e]/40 text-[#faf6f0]">
                               {formatDateWithWeekday(d)}
                             </span>
                           ))}
@@ -1882,7 +1882,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                       </div>
                     )}
 
-                    <div style={{display: isOwner ? undefined : "none"}} className="bg-[#faf6f0] rounded-xl p-3 border border-[#c4883e]/35">
+                    <div style={{display: isOwner ? undefined : "none"}} className="bg-[#3a2115] rounded-xl p-3 border border-[#c4883e]/35">
                       <p className="text-[10px] font-bold uppercase tracking-wider text-[#9a6321] mb-1 flex items-center gap-1">
                         <Icon name="key-round" className="w-3 h-3" />
                         Site Access & Other Site Notes
@@ -1894,7 +1894,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                             value={notesDraft}
                             onChange={(e) => setNotesDraft(e.target.value)}
                             placeholder="Gate code, lockbox PIN, parking details, pet notes, or special site instructions..."
-                            className="w-full p-2.5 rounded-xl bg-white border border-[#dccdb8] text-xs focus:outline-none focus:border-[#c4883e]"
+                            className="w-full p-2.5 rounded-xl bg-[#3a2115] border border-[#c4883e]/40 text-xs focus:outline-none focus:border-[#c4883e]"
                           />
                           <button
                             type="button"
@@ -1905,20 +1905,20 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                           </button>
                         </div>
                       ) : (
-                        <p className="text-xs text-[#2c1810]">
+                        <p className="text-xs text-[#faf6f0]">
                           {activeJob.siteNotes || "No site access or other site notes added yet. Tap 'Edit Notes' to add entry codes or parking info."}
                         </p>
                       )}
                     </div>
 
                     {activeJob.tasks && activeJob.tasks.length > 0 && (
-                      <div className="bg-[#faf6f0] rounded-xl p-3 border border-[#e5dac9]">
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-[#6b5144] mb-1.5">
+                      <div className="bg-[#3a2115] rounded-xl p-3 border border-[#c4883e]/30">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-[#c9b18c] mb-1.5">
                           Project Scope Checklist
                         </p>
                         <ul className="space-y-1">
                           {activeJob.tasks.map((t, i) => (
-                            <li key={i} className="text-xs text-[#2c1810] flex items-start gap-2">
+                            <li key={i} className="text-xs text-[#faf6f0] flex items-start gap-2">
                               <span className="text-[#c4883e]">◆</span>
                               <span>{t}</span>
                             </li>
@@ -1928,8 +1928,8 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                     )}
                   </div>
 
-                  <form onSubmit={handleCreatePost} className="bg-white rounded-2xl border border-[#e5dac9] p-4 shadow-sm space-y-3">
-                    <h4 className="font-cinzel text-xs font-semibold uppercase tracking-wider text-[#2c1810]">
+                  <form onSubmit={handleCreatePost} className="bg-[#3a2115] rounded-2xl border border-[#c4883e]/30 p-4 shadow-sm space-y-3">
+                    <h4 className="font-cinzel text-xs font-semibold uppercase tracking-wider text-[#faf6f0]">
                       ♦ Post Crew Update or Photo
                     </h4>
 
@@ -1946,7 +1946,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                           className={`py-2 px-2 rounded-xl border text-[11px] font-semibold transition ${
                             postType === t.id
                               ? "bg-[#2c1810] text-[#faf6f0] border-[#2c1810]"
-                              : "bg-[#faf6f0] text-[#5c3d2e] border-[#e5dac9]"
+                              : "bg-[#3a2115] text-[#e8dcc4] border-[#c4883e]/30"
                           }`}
                         >
                           {t.label}
@@ -1959,12 +1959,12 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                       value={postText}
                       onChange={(e) => setPostText(e.target.value)}
                       placeholder="Share what has been completed, what still needs to be done next shift, or document any pre-existing damage..."
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#faf6f0] border border-[#dccdb8] text-xs focus:outline-none focus:border-[#c4883e]"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#3a2115] border border-[#c4883e]/40 text-xs focus:outline-none focus:border-[#c4883e]"
                     />
 
                     {postPhoto && (
                       <div className="relative inline-block">
-                        <img src={postPhoto} alt="Update preview" className="h-28 rounded-xl border border-[#e5dac9] object-cover" />
+                        <img src={postPhoto} alt="Update preview" className="h-28 rounded-xl border border-[#c4883e]/30 object-cover" />
                         <button
                           type="button"
                           onClick={() => setPostPhoto("")}
@@ -1976,7 +1976,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                     )}
 
                     <div className="flex items-center justify-between gap-2 pt-1">
-                      <label className="cursor-pointer px-3 py-2 rounded-xl bg-[#f4ede2] hover:bg-[#e5dac9] text-[#2c1810] text-xs font-semibold flex items-center gap-1.5 transition">
+                      <label className="cursor-pointer px-3 py-2 rounded-xl bg-[#2c1810] hover:bg-[#e5dac9] text-[#faf6f0] text-xs font-semibold flex items-center gap-1.5 transition">
                         <Icon name="image" className="w-4 h-4 text-[#c4883e]" />
                         <span>{postPhoto ? "Change Photo" : "Attach Photo"}</span>
                         <input type="file" accept="image/*" onChange={handleAttachPhoto} className="hidden" />
@@ -1994,12 +1994,12 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                   </form>
 
                   <div className="space-y-3">
-                    <h3 className="font-cinzel text-sm font-semibold uppercase tracking-wider text-[#2c1810]">
+                    <h3 className="font-cinzel text-sm font-semibold uppercase tracking-wider text-[#faf6f0]">
                       Crew Handoff Thread ({threadUpdates.length})
                     </h3>
 
                     {threadUpdates.length === 0 ? (
-                      <div className="bg-[#f4ede2]/70 border border-[#e5dac9] rounded-2xl p-6 text-center text-xs text-[#6b5144]">
+                      <div className="bg-[#2c1810]/70 border border-[#c4883e]/30 rounded-2xl p-6 text-center text-xs text-[#c9b18c]">
                         No updates posted for this job yet. Be the first to leave a progress or site note!
                       </div>
                     ) : (
@@ -2018,20 +2018,20 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                             : "Progress Update";
 
                         return (
-                          <div key={upd.id} className="bg-white rounded-2xl border border-[#e5dac9] p-4 shadow-sm space-y-2.5">{canDeleteUpdate(upd) && onDeleteUpdate && (<div className="flex justify-end"><button type="button" onClick={() => { if (window.confirm("Delete this update?")) onDeleteUpdate(upd); }} className="text-[11px] font-semibold text-[#C62828] hover:underline">Delete</button></div>)}
+                          <div key={upd.id} className="bg-[#3a2115] rounded-2xl border border-[#c4883e]/30 p-4 shadow-sm space-y-2.5">{canDeleteUpdate(upd) && onDeleteUpdate && (<div className="flex justify-end"><button type="button" onClick={() => { if (window.confirm("Delete this update?")) onDeleteUpdate(upd); }} className="text-[11px] font-semibold text-[#C62828] hover:underline">Delete</button></div>)}
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex items-center gap-2">
                                 <div className="w-7 h-7 rounded-full bg-[#2c1810] text-[#e8b878] font-cinzel font-bold text-xs flex items-center justify-center">
                                   {(upd.authorName || "C")[0]}
                                 </div>
                                 <div>
-                                  <p className="text-xs font-bold text-[#2c1810]">
+                                  <p className="text-xs font-bold text-[#faf6f0]">
                                     {upd.authorName}
                                     {upd.authorRole === "owner" && (
                                       <span className="ml-1.5 text-[10px] font-semibold text-[#9a6321]">(Owner)</span>
                                     )}
                                   </p>
-                                  <p className="text-[10px] text-[#6b5144]">
+                                  <p className="text-[10px] text-[#c9b18c]">
                                     {new Date(upd.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}{" at "}{formatTimestamp(upd.createdAt)}
                                   </p>
                                 </div>
@@ -2041,13 +2041,13 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                               </span>
                             </div>
 
-                            {upd.text && <p className="text-xs text-[#2c1810] leading-relaxed whitespace-pre-line">{upd.text}</p>}
+                            {upd.text && <p className="text-xs text-[#faf6f0] leading-relaxed whitespace-pre-line">{upd.text}</p>}
 
                             {upd.photo && (
                               <button
                                 type="button"
                                 onClick={() => onOpenPhoto({ src: upd.photo, label: `${badgeText} — ${upd.authorName}` })}
-                                className="block w-full overflow-hidden rounded-xl border border-[#e5dac9]"
+                                className="block w-full overflow-hidden rounded-xl border border-[#c4883e]/30"
                               >
                                 <img src={upd.photo} alt={badgeText} className="w-full max-h-60 object-cover hover:opacity-95 transition" />
                               </button>
@@ -2118,8 +2118,8 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
       return (
         <div className="space-y-5">
           <div>
-            <h2 className="font-cinzel text-xl font-semibold tracking-wide text-[#2c1810]">Shift Time Clock</h2>
-            <p className="text-xs text-[#6b5144]">Snap a Before photo to clock in & an After photo to clock out</p>
+            <h2 className="font-cinzel text-xl font-semibold tracking-wide text-[#faf6f0]">Shift Time Clock</h2>
+            <p className="text-xs text-[#c9b18c]">Snap a Before photo to clock in & an After photo to clock out</p>
           </div>
 
           <DiamondDivider />
@@ -2188,34 +2188,34 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                   value={clockOutNote}
                   onChange={(e) => setClockOutNote(e.target.value)}
                   placeholder="e.g., Pantry finished, hauled 2 boxes to vehicle..."
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#faf6f0] text-[#2c1810] text-xs focus:outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#3a2115] text-[#faf6f0] text-xs focus:outline-none"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={!afterPhoto || busy}
-                className="w-full py-3 rounded-xl bg-[#c4883e] hover:bg-[#ad7430] text-[#2c1810] font-bold text-xs uppercase tracking-[0.16em] shadow-md transition disabled:opacity-40"
+                className="w-full py-3 rounded-xl bg-[#c4883e] hover:bg-[#ad7430] text-[#faf6f0] font-bold text-xs uppercase tracking-[0.16em] shadow-md transition disabled:opacity-40"
               >
                 {busy ? "Logging Shift..." : "♦ Clock Out & Save Shift ♦"}
               </button>
             </form>
           ) : (
-            <form onSubmit={submitClockIn} className="bg-white rounded-2xl border border-[#e5dac9] p-5 shadow-sm space-y-4">
-              <h3 className="font-cinzel text-base font-semibold text-[#2c1810]">♦ Start a Shift</h3>
+            <form onSubmit={submitClockIn} className="bg-[#3a2115] rounded-2xl border border-[#c4883e]/30 p-5 shadow-sm space-y-4">
+              <h3 className="font-cinzel text-base font-semibold text-[#faf6f0]">♦ Start a Shift</h3>
 
               {acceptedJobs.length === 0 ? (
-                <p className="text-xs text-[#6b5144]">You don't have any accepted jobs to clock into yet — accept a job from Available Jobs first.</p>
+                <p className="text-xs text-[#c9b18c]">You don't have any accepted jobs to clock into yet — accept a job from Available Jobs first.</p>
               ) : (
                 <>
                   <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1">
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#e8dcc4] mb-1">
                       Select Assigned Job *
                     </label>
                     <select
                       value={selectedJobId}
                       onChange={(e) => setSelectedJobId(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#faf6f0] border border-[#dccdb8] text-xs font-semibold focus:outline-none focus:border-[#c4883e]"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#3a2115] border border-[#c4883e]/40 text-xs font-semibold focus:outline-none focus:border-[#c4883e]"
                     >
                       {acceptedJobs.map((j) => (
                         <option key={j.id} value={j.id}>
@@ -2226,7 +2226,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1.5">
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#e8dcc4] mb-1.5">
                       Before Shift Photo *
                     </label>
                     {beforePhoto ? (
@@ -2241,10 +2241,10 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                         </button>
                       </div>
                     ) : (
-                      <label className="cursor-pointer flex flex-col items-center justify-center p-5 rounded-xl border-2 border-dashed border-[#c4883e]/60 bg-[#faf6f0] hover:bg-[#f4ede2] transition text-center">
+                      <label className="cursor-pointer flex flex-col items-center justify-center p-5 rounded-xl border-2 border-dashed border-[#c4883e]/60 bg-[#3a2115] hover:bg-[#2c1810] transition text-center">
                         <Icon name="camera" className="w-6 h-6 text-[#c4883e] mb-1.5" />
-                        <span className="text-xs font-semibold text-[#2c1810]">Take or Upload Before Photo</span>
-                        <span className="text-[10px] text-[#6b5144] mt-0.5">Snap the workspace before starting</span>
+                        <span className="text-xs font-semibold text-[#faf6f0]">Take or Upload Before Photo</span>
+                        <span className="text-[10px] text-[#c9b18c] mt-0.5">Snap the workspace before starting</span>
                         <input type="file" accept="image/*" capture="environment" onChange={(e) => handlePhotoPick(e, setBeforePhoto)} className="hidden" />
                       </label>
                     )}
@@ -2263,23 +2263,23 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
           )}
 
           <div className="space-y-3">
-            <h3 className="font-cinzel text-base font-semibold text-[#2c1810]">My Logged Shifts ({completedLogs.length})</h3>
+            <h3 className="font-cinzel text-base font-semibold text-[#faf6f0]">My Logged Shifts ({completedLogs.length})</h3>
             {completedLogs.length === 0 ? (
-              <div className="bg-[#f4ede2]/70 border border-[#e5dac9] rounded-2xl p-6 text-center text-xs text-[#6b5144]">
+              <div className="bg-[#2c1810]/70 border border-[#c4883e]/30 rounded-2xl p-6 text-center text-xs text-[#c9b18c]">
                 Your completed clock-in/clock-out shifts will appear here.
               </div>
             ) : (
               completedLogs.map((log) => (
-                <div key={log.id} className="bg-white rounded-2xl border border-[#e5dac9] p-4 shadow-sm space-y-3">
+                <div key={log.id} className="bg-[#3a2115] rounded-2xl border border-[#c4883e]/30 p-4 shadow-sm space-y-3">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <p className="text-[11px] font-bold text-[#8f5f24]">{formatDisplayDate(log.date)}</p>
-                      <h4 className="font-cinzel text-sm font-semibold text-[#2c1810]">{log.jobTitle}</h4>
-                      <p className="text-xs text-[#6b5144] mt-0.5">
+                      <p className="text-[11px] font-bold text-[#e8b878]">{formatDisplayDate(log.date)}</p>
+                      <h4 className="font-cinzel text-sm font-semibold text-[#faf6f0]">{log.jobTitle}</h4>
+                      <p className="text-xs text-[#c9b18c] mt-0.5">
                         {formatTimestamp(log.clockInAt)} – {formatTimestamp(log.clockOutAt)}
                       </p>
                     </div>
-                    <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-[#f4ede2] text-[#2c1810] border border-[#e5dac9]">
+                    <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-[#2c1810] text-[#faf6f0] border border-[#c4883e]/30">
                       {formatDuration(log.clockInAt, log.clockOutAt)}
                     </span>
                   </div>
@@ -2291,8 +2291,8 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                         onClick={() => onOpenPhoto({ src: log.beforePhoto, label: `Before — ${log.jobTitle}` })}
                         className="text-left group"
                       >
-                        <img src={log.beforePhoto} alt="Before" className="w-full h-24 object-cover rounded-xl border border-[#e5dac9] group-hover:opacity-90" />
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#6b5144] mt-1 block">Before</span>
+                        <img src={log.beforePhoto} alt="Before" className="w-full h-24 object-cover rounded-xl border border-[#c4883e]/30 group-hover:opacity-90" />
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#c9b18c] mt-1 block">Before</span>
                       </button>
                     )}
                     {log.afterPhoto && (
@@ -2301,14 +2301,14 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                         onClick={() => onOpenPhoto({ src: log.afterPhoto, label: `After — ${log.jobTitle}` })}
                         className="text-left group"
                       >
-                        <img src={log.afterPhoto} alt="After" className="w-full h-24 object-cover rounded-xl border border-[#e5dac9] group-hover:opacity-90" />
+                        <img src={log.afterPhoto} alt="After" className="w-full h-24 object-cover rounded-xl border border-[#c4883e]/30 group-hover:opacity-90" />
                         <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 mt-1 block">After</span>
                       </button>
                     )}
                   </div>
 
                   {log.clockOutNote && (
-                    <p className="text-xs text-[#5c3d2e] bg-[#faf6f0] px-3 py-2 rounded-xl border border-[#e5dac9]">
+                    <p className="text-xs text-[#e8dcc4] bg-[#3a2115] px-3 py-2 rounded-xl border border-[#c4883e]/30">
                       “{log.clockOutNote}”
                     </p>
                   )}
@@ -2366,8 +2366,8 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
         <div className="space-y-4 pt-2">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h2 className="font-cinzel text-xl font-semibold tracking-wide text-[#2c1810]">Crew Hours & Photos</h2>
-              <p className="text-xs text-[#6b5144]">
+              <h2 className="font-cinzel text-xl font-semibold tracking-wide text-[#faf6f0]">Crew Hours & Photos</h2>
+              <p className="text-xs text-[#c9b18c]">
                 Total Filtered: <strong>{Math.floor(totalMinutes / 60)}h {totalMinutes % 60}m</strong> across {visibleLogs.length} shifts
               </p>
             </div>
@@ -2384,7 +2384,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
             <select
               value={filterCrew}
               onChange={(e) => setFilterCrew(e.target.value)}
-              className="px-3 py-2 rounded-xl bg-white border border-[#dccdb8] text-xs font-semibold text-[#2c1810]"
+              className="px-3 py-2 rounded-xl bg-[#3a2115] border border-[#c4883e]/40 text-xs font-semibold text-[#faf6f0]"
             >
               <option value="all">All Crew Members</option>
               {crewRoster.map((c) => (
@@ -2395,7 +2395,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
             <select
               value={filterJob}
               onChange={(e) => setFilterJob(e.target.value)}
-              className="px-3 py-2 rounded-xl bg-white border border-[#dccdb8] text-xs font-semibold text-[#2c1810]"
+              className="px-3 py-2 rounded-xl bg-[#3a2115] border border-[#c4883e]/40 text-xs font-semibold text-[#faf6f0]"
             >
               <option value="all">All Jobs</option>
               {jobs.map((j) => (
@@ -2405,28 +2405,28 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
           </div>
 
           {visibleLogs.length === 0 ? (
-            <div className="bg-[#f4ede2]/70 border border-[#e5dac9] rounded-2xl p-8 text-center text-xs text-[#6b5144]">
+            <div className="bg-[#2c1810]/70 border border-[#c4883e]/30 rounded-2xl p-8 text-center text-xs text-[#c9b18c]">
               No clock-in logs match the current filter yet.
             </div>
           ) : (
             <div className="space-y-3">
               {visibleLogs.map((log) => (
-                <div key={log.id} className="bg-white rounded-2xl border border-[#e5dac9] p-4 shadow-sm space-y-3">
+                <div key={log.id} className="bg-[#3a2115] rounded-2xl border border-[#c4883e]/30 p-4 shadow-sm space-y-3">
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-[#2c1810]">{displayNameForOwnerViewById(crewRoster, log.crewId, log.crewName)}</span>
-                        <span className="text-[11px] text-[#8f5f24] font-semibold">• {formatDisplayDate(log.date)}</span>
+                        <span className="text-xs font-bold text-[#faf6f0]">{displayNameForOwnerViewById(crewRoster, log.crewId, log.crewName)}</span>
+                        <span className="text-[11px] text-[#e8b878] font-semibold">• {formatDisplayDate(log.date)}</span>
                       </div>
-                      <h4 className="font-cinzel text-sm font-semibold text-[#2c1810] mt-0.5">{log.jobTitle}</h4>
-                      <p className="text-xs text-[#6b5144] mt-0.5">
+                      <h4 className="font-cinzel text-sm font-semibold text-[#faf6f0] mt-0.5">{log.jobTitle}</h4>
+                      <p className="text-xs text-[#c9b18c] mt-0.5">
                         {formatTimestamp(log.clockInAt)} – {log.clockOutAt ? formatTimestamp(log.clockOutAt) : "Still clocked in"}
                       </p>
                     </div>
                     <span
                       className={`text-xs font-bold px-2.5 py-1 rounded-full ${
                         log.clockOutAt
-                          ? "bg-[#f4ede2] text-[#2c1810] border border-[#e5dac9]"
+                          ? "bg-[#2c1810] text-[#faf6f0] border border-[#c4883e]/30"
                           : "bg-emerald-100 text-emerald-800"
                       }`}
                     >
@@ -2442,10 +2442,10 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                           onClick={() => onOpenPhoto({ src: log.beforePhoto, label: `Before — ${displayNameForOwnerViewById(crewRoster, log.crewId, log.crewName)} (${log.jobTitle})` })}
                           className="text-left group w-full"
                         >
-                          <img src={log.beforePhoto} alt="Before" className="w-full h-28 object-cover rounded-xl border border-[#e5dac9] group-hover:opacity-90" />
+                          <img src={log.beforePhoto} alt="Before" className="w-full h-28 object-cover rounded-xl border border-[#c4883e]/30 group-hover:opacity-90" />
                         </button>
                         <div className="flex items-center justify-between mt-1">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-[#6b5144]">Before Photo</span>
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-[#c9b18c]">Before Photo</span>
                           {onDeletePhoto && (
                             <button
                               type="button"
@@ -2465,7 +2465,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                           onClick={() => onOpenPhoto({ src: log.afterPhoto, label: `After — ${displayNameForOwnerViewById(crewRoster, log.crewId, log.crewName)} (${log.jobTitle})` })}
                           className="text-left group w-full"
                         >
-                          <img src={log.afterPhoto} alt="After" className="w-full h-28 object-cover rounded-xl border border-[#e5dac9] group-hover:opacity-90" />
+                          <img src={log.afterPhoto} alt="After" className="w-full h-28 object-cover rounded-xl border border-[#c4883e]/30 group-hover:opacity-90" />
                         </button>
                         <div className="flex items-center justify-between mt-1">
                           <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800">After Photo</span>
@@ -2481,14 +2481,14 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                         </div>
                       </div>
                     ) : (
-                      <div className="h-28 rounded-xl border border-dashed border-[#dccdb8] bg-[#faf6f0] flex items-center justify-center text-[11px] text-[#6b5144] p-2 text-center">
+                      <div className="h-28 rounded-xl border border-dashed border-[#c4883e]/40 bg-[#3a2115] flex items-center justify-center text-[11px] text-[#c9b18c] p-2 text-center">
                         After photo pending clock-out
                       </div>
                     )}
                   </div>
 
                   {log.clockOutNote && (
-                    <p className="text-xs text-[#5c3d2e] bg-[#faf6f0] px-3 py-2 rounded-xl border border-[#e5dac9]">
+                    <p className="text-xs text-[#e8dcc4] bg-[#3a2115] px-3 py-2 rounded-xl border border-[#c4883e]/30">
                       <strong>Wrap-up note:</strong> {log.clockOutNote}
                     </p>
                   )}
@@ -2564,8 +2564,8 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
       return (
         <div className="space-y-6" data-tour="timeoff-form">
           <div>
-            <h2 className="font-cinzel text-xl font-semibold tracking-wide text-[#2c1810]">Time Off & Availability</h2>
-            <p className="text-xs text-[#6b5144]">Set weekly recurring off days or request specific dates off</p>
+            <h2 className="font-cinzel text-xl font-semibold tracking-wide text-[#faf6f0]">Time Off & Availability</h2>
+            <p className="text-xs text-[#c9b18c]">Set weekly recurring off days or request specific dates off</p>
           </div>
 
           <DiamondDivider />
@@ -2639,7 +2639,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                               type="time"
                               value={rule.startTime || "09:00"}
                               onChange={(e) => updateWeekdayTime(rule.dayOfWeek, "startTime", e.target.value)}
-                              className="w-full px-2.5 py-1.5 rounded-lg bg-[#faf6f0] text-[#2c1810] text-xs font-semibold focus:outline-none"
+                              className="w-full px-2.5 py-1.5 rounded-lg bg-[#3a2115] text-[#faf6f0] text-xs font-semibold focus:outline-none"
                             />
                           </div>
                           <div>
@@ -2648,7 +2648,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                               type="time"
                               value={rule.endTime || "13:00"}
                               onChange={(e) => updateWeekdayTime(rule.dayOfWeek, "endTime", e.target.value)}
-                              className="w-full px-2.5 py-1.5 rounded-lg bg-[#faf6f0] text-[#2c1810] text-xs font-semibold focus:outline-none"
+                              className="w-full px-2.5 py-1.5 rounded-lg bg-[#3a2115] text-[#faf6f0] text-xs font-semibold focus:outline-none"
                             />
                           </div>
                         </div>
@@ -2663,20 +2663,20 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
               type="button"
               onClick={handleSaveWeekly}
               disabled={savingWeekly}
-              className="w-full py-2.5 rounded-xl bg-[#c4883e] hover:bg-[#ad7430] text-[#2c1810] font-bold text-xs uppercase tracking-[0.14em] transition"
+              className="w-full py-2.5 rounded-xl bg-[#c4883e] hover:bg-[#ad7430] text-[#faf6f0] font-bold text-xs uppercase tracking-[0.14em] transition"
             >
               {savingWeekly ? "Saving..." : "♦ Save Recurring Off Days ♦"}
             </button>
           </div>
 
-          <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-[#e5dac9] p-5 shadow-sm space-y-4">
-            <h3 className="font-cinzel text-sm font-semibold text-[#2c1810] tracking-wide">
+          <form onSubmit={handleSubmit} className="bg-[#3a2115] rounded-2xl border border-[#c4883e]/30 p-5 shadow-sm space-y-4">
+            <h3 className="font-cinzel text-sm font-semibold text-[#faf6f0] tracking-wide">
               ♦ Request Specific Dates Off
             </h3>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#e8dcc4] mb-1">
                   First Day Off *
                 </label>
                 <input
@@ -2687,11 +2687,11 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                     setStartDate(e.target.value);
                     if (endDate < e.target.value) setEndDate(e.target.value);
                   }}
-                  className="w-full px-3 py-2.5 rounded-xl bg-[#faf6f0] border border-[#dccdb8] text-xs font-medium focus:outline-none focus:border-[#c4883e]"
+                  className="w-full px-3 py-2.5 rounded-xl bg-[#3a2115] border border-[#c4883e]/40 text-xs font-medium focus:outline-none focus:border-[#c4883e]"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#e8dcc4] mb-1">
                   Last Day Off *
                 </label>
                 <input
@@ -2700,13 +2700,13 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                   min={startDate}
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-[#faf6f0] border border-[#dccdb8] text-xs font-medium focus:outline-none focus:border-[#c4883e]"
+                  className="w-full px-3 py-2.5 rounded-xl bg-[#3a2115] border border-[#c4883e]/40 text-xs font-medium focus:outline-none focus:border-[#c4883e]"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1.5">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#e8dcc4] mb-1.5">
                 Time of Day
               </label>
               <div className="grid grid-cols-2 gap-2">
@@ -2716,14 +2716,14 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                   className={`p-2.5 rounded-xl border text-left transition ${
                     isAllDay
                       ? "bg-[#2c1810] text-[#faf6f0] border-[#2c1810]"
-                      : "bg-[#faf6f0] text-[#2c1810] border-[#e5dac9] hover:border-[#c4883e]"
+                      : "bg-[#3a2115] text-[#faf6f0] border-[#c4883e]/30 hover:border-[#c4883e]"
                   }`}
                 >
                   <div className="flex items-center gap-1.5 font-semibold text-xs">
                     <Icon name="calendar" className="w-3.5 h-3.5 text-[#c4883e]" />
                     <span>All Day</span>
                   </div>
-                  <p className={`text-[10px] mt-0.5 ${isAllDay ? "text-[#e5dac9]/80" : "text-[#6b5144]"}`}>
+                  <p className={`text-[10px] mt-0.5 ${isAllDay ? "text-[#e5dac9]/80" : "text-[#c9b18c]"}`}>
                     Unavailable entire day
                   </p>
                 </button>
@@ -2734,23 +2734,23 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                   className={`p-2.5 rounded-xl border text-left transition ${
                     !isAllDay
                       ? "bg-[#2c1810] text-[#faf6f0] border-[#2c1810]"
-                      : "bg-[#faf6f0] text-[#2c1810] border-[#e5dac9] hover:border-[#c4883e]"
+                      : "bg-[#3a2115] text-[#faf6f0] border-[#c4883e]/30 hover:border-[#c4883e]"
                   }`}
                 >
                   <div className="flex items-center gap-1.5 font-semibold text-xs">
                     <Icon name="clock" className="w-3.5 h-3.5 text-[#c4883e]" />
                     <span>Specific Hours</span>
                   </div>
-                  <p className={`text-[10px] mt-0.5 ${!isAllDay ? "text-[#e5dac9]/80" : "text-[#6b5144]"}`}>
+                  <p className={`text-[10px] mt-0.5 ${!isAllDay ? "text-[#e5dac9]/80" : "text-[#c9b18c]"}`}>
                     Choose exact start & end time
                   </p>
                 </button>
               </div>
 
               {!isAllDay && (
-                <div className="grid grid-cols-2 gap-3 mt-3 bg-[#faf6f0] p-3 rounded-xl border border-[#e5dac9]">
+                <div className="grid grid-cols-2 gap-3 mt-3 bg-[#3a2115] p-3 rounded-xl border border-[#c4883e]/30">
                   <div>
-                    <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5c3d2e] mb-1">
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-[#e8dcc4] mb-1">
                       Unavailable From *
                     </label>
                     <input
@@ -2758,11 +2758,11 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                       required
                       value={startTime}
                       onChange={(e) => setStartTime(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-white border border-[#dccdb8] text-xs font-semibold focus:outline-none focus:border-[#c4883e]"
+                      className="w-full px-3 py-2 rounded-xl bg-[#3a2115] border border-[#c4883e]/40 text-xs font-semibold focus:outline-none focus:border-[#c4883e]"
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5c3d2e] mb-1">
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-[#e8dcc4] mb-1">
                       Unavailable Until *
                     </label>
                     <input
@@ -2770,7 +2770,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                       required
                       value={endTime}
                       onChange={(e) => setEndTime(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-white border border-[#dccdb8] text-xs font-semibold focus:outline-none focus:border-[#c4883e]"
+                      className="w-full px-3 py-2 rounded-xl bg-[#3a2115] border border-[#c4883e]/40 text-xs font-semibold focus:outline-none focus:border-[#c4883e]"
                     />
                   </div>
                 </div>
@@ -2778,7 +2778,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#e8dcc4] mb-1">
                 Reason (Private — Visible Only to Carey) *
               </label>
               <textarea
@@ -2787,7 +2787,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 placeholder="Share any details Carey should know..."
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#faf6f0] border border-[#dccdb8] text-xs focus:outline-none focus:border-[#c4883e]"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#3a2115] border border-[#c4883e]/40 text-xs focus:outline-none focus:border-[#c4883e]"
               />
             </div>
 
@@ -2801,26 +2801,26 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
           </form>
 
           <div className="space-y-3">
-            <h3 className="font-cinzel text-base font-semibold text-[#2c1810]">My Submitted Requests</h3>{cancelTarget && (<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"><div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl"><div className="text-lg font-bold text-[#2c1810]">Cancel this request?</div><p className="mt-2 text-sm text-stone-600">This will withdraw your time-off request. The owner will no longer see it as pending.</p><div className="mt-4 flex gap-2"><button type="button" onClick={() => setCancelTarget(null)} className="flex-1 rounded-full border border-[#e5dac9] bg-white px-3 py-2.5 text-sm font-bold text-stone-700">Keep request</button><button type="button" onClick={() => { const t = cancelTarget; setCancelTarget(null); if (onCancelRequest) onCancelRequest(t); }} className="flex-1 rounded-full bg-red-600 px-3 py-2.5 text-sm font-bold text-white">Yes, cancel it</button></div></div></div>)}
+            <h3 className="font-cinzel text-base font-semibold text-[#faf6f0]">My Submitted Requests</h3>{cancelTarget && (<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"><div className="w-full max-w-sm rounded-2xl bg-[#3a2115] p-5 shadow-xl"><div className="text-lg font-bold text-[#faf6f0]">Cancel this request?</div><p className="mt-2 text-sm text-stone-600">This will withdraw your time-off request. The owner will no longer see it as pending.</p><div className="mt-4 flex gap-2"><button type="button" onClick={() => setCancelTarget(null)} className="flex-1 rounded-full border border-[#c4883e]/30 bg-[#3a2115] px-3 py-2.5 text-sm font-bold text-stone-700">Keep request</button><button type="button" onClick={() => { const t = cancelTarget; setCancelTarget(null); if (onCancelRequest) onCancelRequest(t); }} className="flex-1 rounded-full bg-red-600 px-3 py-2.5 text-sm font-bold text-white">Yes, cancel it</button></div></div></div>)}
             {timeOffList.length === 0 ? (
-              <div className="bg-[#f4ede2]/70 border border-[#e5dac9] rounded-2xl p-6 text-center text-xs text-[#6b5144]">
+              <div className="bg-[#2c1810]/70 border border-[#c4883e]/30 rounded-2xl p-6 text-center text-xs text-[#c9b18c]">
                 No one-time time-off requests submitted yet.
               </div>
             ) : (
               timeOffList.map((req) => (
-                <div key={req.id} className="bg-white rounded-2xl border border-[#e5dac9] p-4 flex items-start justify-between gap-3">
+                <div key={req.id} className="bg-[#3a2115] rounded-2xl border border-[#c4883e]/30 p-4 flex items-start justify-between gap-3">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-bold text-[#2c1810]">
+                      <span className="text-xs font-bold text-[#faf6f0]">
                         {req.startDate === req.endDate
                           ? formatDisplayDate(req.startDate)
                           : `${formatShortDate(req.startDate)} – ${formatDisplayDate(req.endDate)}`}
                       </span>
-                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#f4ede2] text-[#8f5f24]">
+                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#2c1810] text-[#e8b878]">
                         {formatTimeWindow(req)}
                       </span>
                     </div>
-                    <p className="text-xs text-[#5c3d2e]">{req.reason}</p>
+                    <p className="text-xs text-[#e8dcc4]">{req.reason}</p>
                   </div>
                   <div className="flex flex-col items-end gap-2"><StatusPill status={req.status} />{req.status === "pending" && onCancelRequest && (<button type="button" onClick={() => setCancelTarget(req)} className="rounded-full border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-bold text-red-700">Cancel request</button>)}</div>
                 </div>
@@ -2888,8 +2888,8 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h2 className="font-cinzel text-xl font-semibold tracking-wide text-[#2c1810]">Scheduled Jobs</h2>
-              <p className="text-xs text-[#6b5144]">{jobs.length} total projects in Louisville, KY</p>
+              <h2 className="font-cinzel text-xl font-semibold tracking-wide text-[#faf6f0]">Scheduled Jobs</h2>
+              <p className="text-xs text-[#c9b18c]">{jobs.length} total projects in Louisville, KY</p>
             </div>
             <button
               onClick={openNew}
@@ -2901,10 +2901,10 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
           </div>
 
           {jobs.length === 0 ? (
-            <div className="bg-[#f4ede2]/70 border border-[#e5dac9] rounded-2xl p-8 text-center">
-              {jobsLoaded === false ? (<div className="mx-auto mb-2 h-8 w-8 animate-spin rounded-full border-4 border-[#e5dac9] border-t-[#9a6321]"></div>) : (<Icon name="briefcase" className="w-8 h-8 text-[#c4883e] mx-auto mb-2" />)}
+            <div className="bg-[#2c1810]/70 border border-[#c4883e]/30 rounded-2xl p-8 text-center">
+              {jobsLoaded === false ? (<div className="mx-auto mb-2 h-8 w-8 animate-spin rounded-full border-4 border-[#c4883e]/30 border-t-[#9a6321]"></div>) : (<Icon name="briefcase" className="w-8 h-8 text-[#c4883e] mx-auto mb-2" />)}
               <p className="font-cinzel text-sm font-semibold">No jobs scheduled yet</p>
-              <p className="text-xs text-[#6b5144] mt-1 mb-4">Tap “Add Job” to create your first crew shift.</p>
+              <p className="text-xs text-[#c9b18c] mt-1 mb-4">Tap “Add Job” to create your first crew shift.</p>
               <button onClick={openNew} className="px-4 py-2 rounded-xl bg-[#2c1810] text-[#faf6f0] text-xs font-semibold">
                 Schedule First Job
               </button>
@@ -2919,8 +2919,8 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                 const unassignedCrew = crewRoster.filter((c) => !(job.assignedCrewIds || []).includes(c.uid));
 
                 return (
-                  <article key={job.id} className="bg-white rounded-2xl border border-[#e5dac9] shadow-sm overflow-hidden">
-                    <div className="bg-[#f4ede2] px-4 py-2.5 border-b border-[#e5dac9] flex flex-wrap items-center justify-between gap-2">
+                  <article key={job.id} className="bg-[#3a2115] rounded-2xl border border-[#c4883e]/25 shadow-sm overflow-hidden">
+                    <div className="bg-[#2c1810] px-4 py-2.5 border-b border-[#c4883e]/30 flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <ServiceBadges job={job} compact />
                         {isMultiDay && (
@@ -2933,7 +2933,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                       <div className="flex items-center gap-1">
                         <button
                           onClick={() => openEdit(job)}
-                          className="p-1.5 rounded-lg text-[#2c1810] hover:bg-[#e5dac9]/70 transition"
+                          className="p-1.5 rounded-lg text-[#faf6f0] hover:bg-[#e5dac9]/70 transition"
                           title="Edit Job"
                         >
                           <Icon name="pencil" className="w-3.5 h-3.5" />
@@ -2950,13 +2950,13 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
 
                     <div className="p-4 space-y-3">
                       <div>
-                        <h3 className="font-cinzel text-lg font-semibold text-[#2c1810]">{job.title}</h3>{job.photoFolderLink ? (<a href={job.photoFolderLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 mt-1 text-xs font-semibold text-[#1565C0] hover:underline">📷 Job Photos</a>) : null}
-                        <p className="text-xs text-[#5c3d2e] mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <h3 className="font-cinzel text-lg font-semibold text-[#faf6f0]">{job.title}</h3>{job.photoFolderLink ? (<a href={job.photoFolderLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 mt-1 text-xs font-semibold text-[#1565C0] hover:underline">📷 Job Photos</a>) : null}
+                        <p className="text-xs text-[#e8dcc4] mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
                           <span className="font-semibold">{formatJobDateRange(job)}</span>
                           <span>•</span>
                           <span>{formatTime12(job.startTime)} – {formatTime12(job.endTime)}</span>
                         </p>
-                        <p className="text-xs text-[#6b5144] mt-0.5 flex items-center gap-1">
+                        <p className="text-xs text-[#c9b18c] mt-0.5 flex items-center gap-1">
                           <Icon name="map-pin" className="w-3.5 h-3.5 text-[#c4883e]" />
                           <span>{job.address}</span>
                         </p>
@@ -2965,7 +2965,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                       {isMultiDay && (
                         <div className="flex flex-wrap gap-1.5 pt-0.5">
                           {wDates.map((d) => (
-                            <span key={d} className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-[#faf6f0] border border-[#e5dac9] text-[#5c3d2e]">
+                            <span key={d} className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-[#3a2115] border border-[#c4883e]/30 text-[#e8dcc4]">
                               {formatDateWithWeekday(d)}
                             </span>
                           ))}
@@ -2974,7 +2974,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
 
                       <div className="pt-2 border-t border-[#f0e6d8] space-y-2.5">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <p className="text-[10px] font-bold uppercase tracking-wider text-[#6b5144]">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-[#c9b18c]">
                             {maxWorkers !== null
                               ? `Spots Confirmed: ${acceptedCount} / ${maxWorkers} (${(job.assignedCrewIds || []).length} Invited)`
                               : `Assigned Crew & Confirmations (${(job.assignedCrewIds || []).length})`}
@@ -2982,7 +2982,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                           <button
                             type="button"
                             onClick={() => setManagingRosterJobId(isRosterDrawerOpen ? null : job.id)}
-                            className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-[#f4ede2] hover:bg-[#e5dac9] text-[#2c1810] flex items-center gap-1 transition"
+                            className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-[#2c1810] hover:bg-[#e5dac9] text-[#faf6f0] flex items-center gap-1 transition"
                           >
                             <Icon name="user-plus" className="w-3 h-3 text-[#c4883e]" />
                             <span>{isRosterDrawerOpen ? "Done" : "Manage Crew & Limit"}</span>
@@ -2990,7 +2990,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                         </div>
 
                         {(() => { const declinedUids = Object.keys(job.responses || {}).filter((uid) => job.responses[uid] === "declined"); const dayDeclines = []; (getJobWorkingDates(job) || []).forEach((date) => { Object.keys(job.dayResponses || {}).forEach((uid) => { if ((job.dayResponses[uid] || {})[date] === "declined" && (job.responses || {})[uid] !== "declined") dayDeclines.push({ uid: uid, date: date }); }); }); if (declinedUids.length === 0 && dayDeclines.length === 0) return null; const nameFor = (uid) => { const m = crewRoster.find((x) => x.uid === uid || x.id === uid); return m ? (m.name || m.email || "Crew Member") : "Crew Member"; }; return (<div className="mt-2"><p className="text-[11px] font-bold text-[#C62828] uppercase tracking-wide">Declined</p>{declinedUids.map((uid) => (<p key={uid} className="text-[12px] text-[#5d4037]">{nameFor(uid)} — declined this job</p>))}{dayDeclines.map((d) => (<p key={d.uid + d.date} className="text-[12px] text-[#5d4037]">{nameFor(d.uid)} — declined {formatShortDate(d.date)}</p>))}</div>); })()}{(job.assignedCrewIds || []).length === 0 ? (
-                          <p className="text-xs italic text-[#8a7060]">No crew assigned yet — tap "Manage Crew & Limit" to add workers.</p>
+                          <p className="text-xs italic text-[#c9b18c]">No crew assigned yet — tap "Manage Crew & Limit" to add workers.</p>
                         ) : (
                           <div className="flex flex-wrap gap-2">
                             {(job.assignedCrewIds || []).map((uid) => {
@@ -2999,9 +2999,9 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                               return (
                                 <div
                                   key={uid}
-                                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border bg-[#faf6f0] border-[#e5dac9]"
+                                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border bg-[#3a2115] border-[#c4883e]/30"
                                 >
-                                  <span className="font-semibold text-[#2c1810]">{member ? displayNameForOwnerView(member) : "Crew Member"}</span>{isMultiDay && (<span className="text-[10px] font-semibold text-[#6b5144]">{getCrewAcceptedDates(job, uid).map((d) => formatShortDate(d)).join(", ") || "No days yet"}</span>)}
+                                  <span className="font-semibold text-[#faf6f0]">{member ? displayNameForOwnerView(member) : "Crew Member"}</span>{isMultiDay && (<span className="text-[10px] font-semibold text-[#c9b18c]">{getCrewAcceptedDates(job, uid).map((d) => formatShortDate(d)).join(", ") || "No days yet"}</span>)}
                                   <button
                                     type="button"
                                     onClick={() => handleQuickToggleCrewStatus(job, uid)}
@@ -3033,13 +3033,13 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                         )}
 
                         {isRosterDrawerOpen && (
-                          <div className="bg-[#faf6f0] rounded-xl p-3 border border-[#c4883e]/40 space-y-3 mt-2">{isMultiDay && (<div className="bg-white rounded-xl border border-[#e5dac9] p-2.5 space-y-1"><p className="text-[10px] font-bold uppercase tracking-wider text-[#6b5144]">Who is coming each day</p> {wDates.map((d) => { const dayNames = (job.assignedCrewIds || []).filter((id) => getEffectiveDayResponse(job, id, d) === "accepted").map((id) => { const u = crewMap[id] || crewRoster.find((x) => x.uid === id || x.id === id) || { name: "Crew Member" }; return u ? displayNameForOwnerView(u, u.email || "Crew") : id; }); const dayCount = getDayAcceptedCount(job, d); return (<div key={d} className="flex items-center justify-between gap-2 text-xs"><span className="font-bold text-[#2c1810]">{formatDateWithWeekday(d)}</span><span className="text-[#6b5144] font-semibold text-right">{dayNames.length > 0 ? dayNames.join(", ") : "No one confirmed yet"} ({dayCount}/{job.maxWorkers || "∞"})</span></div>); })}</div>)}
+                          <div className="bg-[#3a2115] rounded-xl p-3 border border-[#c4883e]/40 space-y-3 mt-2">{isMultiDay && (<div className="bg-[#3a2115] rounded-xl border border-[#c4883e]/30 p-2.5 space-y-1"><p className="text-[10px] font-bold uppercase tracking-wider text-[#c9b18c]">Who is coming each day</p> {wDates.map((d) => { const dayNames = (job.assignedCrewIds || []).filter((id) => getEffectiveDayResponse(job, id, d) === "accepted").map((id) => { const u = crewMap[id] || crewRoster.find((x) => x.uid === id || x.id === id) || { name: "Crew Member" }; return u ? displayNameForOwnerView(u, u.email || "Crew") : id; }); const dayCount = getDayAcceptedCount(job, d); return (<div key={d} className="flex items-center justify-between gap-2 text-xs"><span className="font-bold text-[#faf6f0]">{formatDateWithWeekday(d)}</span><span className="text-[#c9b18c] font-semibold text-right">{dayNames.length > 0 ? dayNames.join(", ") : "No one confirmed yet"} ({dayCount}/{job.maxWorkers || "∞"})</span></div>); })}</div>)}
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <div>
-                                <p className="text-[10px] font-bold uppercase tracking-wider text-[#2c1810]">
+                                <p className="text-[10px] font-bold uppercase tracking-wider text-[#faf6f0]">
                                   Worker Spots Limit
                                 </p>
-                                <p className="text-[10px] text-[#6b5144]">
+                                <p className="text-[10px] text-[#c9b18c]">
                                   Locks sign-ups automatically once filled
                                 </p>
                               </div>
@@ -3048,7 +3048,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                                   type="button"
                                   disabled={maxWorkers === null || maxWorkers <= Math.max(1, acceptedCount)}
                                   onClick={() => handleQuickAdjustLimit(job, (maxWorkers || 1) - 1)}
-                                  className="w-7 h-7 rounded-lg bg-white border border-[#dccdb8] font-bold text-xs disabled:opacity-40"
+                                  className="w-7 h-7 rounded-lg bg-[#3a2115] border border-[#c4883e]/40 font-bold text-xs disabled:opacity-40"
                                 >
                                   −
                                 </button>
@@ -3058,7 +3058,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                                 <button
                                   type="button"
                                   onClick={() => handleQuickAdjustLimit(job, maxWorkers === null ? Math.max(1, acceptedCount) : maxWorkers + 1)}
-                                  className="w-7 h-7 rounded-lg bg-white border border-[#dccdb8] font-bold text-xs"
+                                  className="w-7 h-7 rounded-lg bg-[#3a2115] border border-[#c4883e]/40 font-bold text-xs"
                                 >
                                   +
                                 </button>
@@ -3066,7 +3066,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                                   <button
                                     type="button"
                                     onClick={() => handleQuickAdjustLimit(job, null)}
-                                    className="text-[10px] font-semibold px-2 py-1 rounded-lg bg-white border border-[#dccdb8] text-[#6b5144] hover:border-[#c4883e]"
+                                    className="text-[10px] font-semibold px-2 py-1 rounded-lg bg-[#3a2115] border border-[#c4883e]/40 text-[#c9b18c] hover:border-[#c4883e]"
                                   >
                                     No Limit
                                   </button>
@@ -3075,22 +3075,22 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                             </div>
 
                             {unassignedCrew.length > 0 && (
-                              <div className="pt-2 border-t border-[#e5dac9] space-y-1.5">
-                                <p className="text-[10px] font-bold uppercase tracking-wider text-[#6b5144]">
+                              <div className="pt-2 border-t border-[#c4883e]/30 space-y-1.5">
+                                <p className="text-[10px] font-bold uppercase tracking-wider text-[#c9b18c]">
                                   Add Crew Member to Job
                                 </p>
                                 <div className="space-y-1.5">
                                   {unassignedCrew.map((member) => (
                                     <div
                                       key={member.uid}
-                                      className="bg-white px-3 py-2 rounded-xl border border-[#e5dac9] flex items-center justify-between gap-2 text-xs"
+                                      className="bg-[#3a2115] px-3 py-2 rounded-xl border border-[#c4883e]/30 flex items-center justify-between gap-2 text-xs"
                                     >
-                                      <span className="font-semibold text-[#2c1810]">{displayNameForOwnerView(member)}</span>
+                                      <span className="font-semibold text-[#faf6f0]">{displayNameForOwnerView(member)}</span>
                                       <div className="flex items-center gap-1.5">
                                         <button
                                           type="button"
                                           onClick={() => handleQuickAddCrew(job, member.uid, false)}
-                                          className="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-[#f4ede2] hover:bg-[#e5dac9] text-[#2c1810]"
+                                          className="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-[#2c1810] hover:bg-[#e5dac9] text-[#faf6f0]"
                                         >
                                           + Invite
                                         </button>
@@ -3323,7 +3323,7 @@ const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, end
 
       return (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="bg-[#faf6f0] text-[#2c1810] w-full max-w-lg max-h-[92vh] rounded-t-3xl sm:rounded-2xl shadow-2xl border border-[#c4883e]/40 flex flex-col overflow-hidden">
+          <div className="bg-[#3a2115] text-[#faf6f0] w-full max-w-lg max-h-[92vh] rounded-t-3xl sm:rounded-2xl shadow-2xl border border-[#c4883e]/40 flex flex-col overflow-hidden">
             <div className="bg-[#2c1810] text-[#faf6f0] px-5 py-4 flex items-center justify-between">
               <h3 className="font-cinzel text-base font-semibold tracking-wider uppercase">
                 {isDuplicate ? "Duplicate Job" : job ? "Edit Louisville Job" : "Schedule New Job"}
@@ -3335,7 +3335,7 @@ const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, end
 
             <form onSubmit={handleSubmit} className="p-5 overflow-y-auto space-y-4">
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#e8dcc4] mb-1">
                   Project / Job Title *
                 </label>
                 <input
@@ -3344,12 +3344,12 @@ const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, end
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g., Norton Commons Whole-Home Organizing & Clean"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#dccdb8] text-xs focus:outline-none focus:border-[#c4883e]"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#3a2115] border border-[#c4883e]/40 text-xs focus:outline-none focus:border-[#c4883e]"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1.5">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#e8dcc4] mb-1.5">
                   Service Categories (Select All That Apply)
                 </label>
                 <div className="flex flex-wrap gap-1.5">
@@ -3363,7 +3363,7 @@ const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, end
                         className={`px-3 py-1.5 rounded-full text-xs font-semibold border flex items-center gap-1 transition ${
                           selected
                             ? "bg-[#2c1810] text-[#faf6f0] border-[#2c1810] shadow-sm"
-                            : "bg-white text-[#5c3d2e] border-[#dccdb8] hover:border-[#c4883e]"
+                            : "bg-[#3a2115] text-[#e8dcc4] border-[#c4883e]/40 hover:border-[#c4883e]"
                         }`}
                       >
                         {selected && <Icon name="check" className="w-3 h-3 text-[#c4883e]" />}
@@ -3377,7 +3377,7 @@ const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, end
                     className={`px-3 py-1.5 rounded-full text-xs font-semibold border flex items-center gap-1 transition ${
                       showOtherCat
                         ? "bg-[#c4883e] text-white border-[#c4883e] shadow-sm"
-                        : "bg-white text-[#8f5f24] border-[#c4883e]/50 hover:bg-[#f4ede2]"
+                        : "bg-[#3a2115] text-[#e8b878] border-[#c4883e]/50 hover:bg-[#2c1810]"
                     }`}
                   >
                     <Icon name={showOtherCat ? "check" : "plus"} className="w-3 h-3" />
@@ -3392,28 +3392,28 @@ const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, end
                       value={customCategory}
                       onChange={(e) => setCustomCategory(e.target.value)}
                       placeholder="Type custom service (e.g., Estate Sale Prep, Garage Haul-Out)..."
-                      className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#c4883e] text-xs focus:outline-none"
+                      className="w-full px-3.5 py-2 rounded-xl bg-[#3a2115] border border-[#c4883e] text-xs focus:outline-none"
                     />
                   </div>
                 )}
               </div>
 
-              <div className="bg-[#f4ede2] p-3.5 rounded-xl border border-[#c4883e]/40 space-y-2.5">
+              <div className="bg-[#2c1810] p-3.5 rounded-xl border border-[#c4883e]/40 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#2c1810]">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#faf6f0]">
                       Crew Spots Needed (Quantity Limit)
                     </p>
-                    <p className="text-[10px] text-[#6b5144]">
+                    <p className="text-[10px] text-[#c9b18c]">
                       Once this many workers accept, the job locks as full
                     </p>
                   </div>
-                  <div className="flex bg-white p-0.5 rounded-lg border border-[#dccdb8]">
+                  <div className="flex bg-[#3a2115] p-0.5 rounded-lg border border-[#c4883e]/40">
                     <button
                       type="button"
                       onClick={() => setHasWorkerLimit(true)}
                       className={`px-2.5 py-1 rounded-md text-[10px] font-bold transition ${
-                        hasWorkerLimit ? "bg-[#2c1810] text-[#faf6f0]" : "text-[#6b5144]"
+                        hasWorkerLimit ? "bg-[#2c1810] text-[#faf6f0]" : "text-[#c9b18c]"
                       }`}
                     >
                       Limited
@@ -3422,7 +3422,7 @@ const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, end
                       type="button"
                       onClick={() => setHasWorkerLimit(false)}
                       className={`px-2.5 py-1 rounded-md text-[10px] font-bold transition ${
-                        !hasWorkerLimit ? "bg-[#2c1810] text-[#faf6f0]" : "text-[#6b5144]"
+                        !hasWorkerLimit ? "bg-[#2c1810] text-[#faf6f0]" : "text-[#c9b18c]"
                       }`}
                     >
                       Unlimited
@@ -3431,8 +3431,8 @@ const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, end
                 </div>
 
                 {hasWorkerLimit && (
-                  <div className="flex items-center justify-between bg-white px-3 py-2 rounded-xl border border-[#dccdb8]">
-                    <span className="text-xs font-semibold text-[#2c1810]">
+                  <div className="flex items-center justify-between bg-[#3a2115] px-3 py-2 rounded-xl border border-[#c4883e]/40">
+                    <span className="text-xs font-semibold text-[#faf6f0]">
                       Max Workers Allowed ({acceptedCount} confirmed so far)
                     </span>
                     <div className="flex items-center gap-2">
@@ -3440,7 +3440,7 @@ const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, end
                         type="button"
                         disabled={maxWorkers <= Math.max(1, acceptedCount)}
                         onClick={() => setMaxWorkers((w) => Math.max(1, acceptedCount, w - 1))}
-                        className="w-7 h-7 rounded-lg bg-[#faf6f0] border border-[#dccdb8] font-bold text-xs disabled:opacity-40"
+                        className="w-7 h-7 rounded-lg bg-[#3a2115] border border-[#c4883e]/40 font-bold text-xs disabled:opacity-40"
                       >
                         −
                       </button>
@@ -3453,12 +3453,12 @@ const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, end
                           const val = parseInt(e.target.value, 10);
                           if (!isNaN(val)) setMaxWorkers(Math.max(1, acceptedCount, val));
                         }}
-                        className="w-12 text-center font-bold text-xs py-1 rounded-lg border border-[#dccdb8] bg-[#faf6f0]"
+                        className="w-12 text-center font-bold text-xs py-1 rounded-lg border border-[#c4883e]/40 bg-[#3a2115]"
                       />
                       <button
                         type="button"
                         onClick={() => setMaxWorkers((w) => w + 1)}
-                        className="w-7 h-7 rounded-lg bg-[#faf6f0] border border-[#dccdb8] font-bold text-xs"
+                        className="w-7 h-7 rounded-lg bg-[#3a2115] border border-[#c4883e]/40 font-bold text-xs"
                       >
                         +
                       </button>
@@ -3469,7 +3469,7 @@ const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, end
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#e8dcc4] mb-1">
                     Start Date *
                   </label>
                   <input
@@ -3477,11 +3477,11 @@ const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, end
                     required
                     value={date}
                     onChange={(e) => handleStartDateChange(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#dccdb8] text-xs"
+                    className="w-full px-3 py-2.5 rounded-xl bg-[#3a2115] border border-[#c4883e]/40 text-xs"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#e8dcc4] mb-1">
                     End Date
                   </label>
                   <input
@@ -3489,19 +3489,19 @@ const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, end
                     min={date}
                     value={endDate}
                     onChange={(e) => handleEndDateChange(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#dccdb8] text-xs"
+                    className="w-full px-3 py-2.5 rounded-xl bg-[#3a2115] border border-[#c4883e]/40 text-xs"
                   />
                 </div>
               </div>
 
               {isMultiDay && (
-                <div className="bg-[#f4ede2] p-3.5 rounded-xl border border-[#c4883e]/40 space-y-2.5">
+                <div className="bg-[#2c1810] p-3.5 rounded-xl border border-[#c4883e]/40 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-[#2c1810]">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-[#faf6f0]">
                         Select Working Days Within Span ({workingDates.length} of {spanDates.length})
                       </p>
-                      <p className="text-[10px] text-[#6b5144]">
+                      <p className="text-[10px] text-[#c9b18c]">
                         Tap the exact dates your crew will be on site
                       </p>
                     </div>
@@ -3509,14 +3509,14 @@ const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, end
                       <button
                         type="button"
                         onClick={() => setWorkingDates(spanDates)}
-                        className="text-[10px] font-semibold px-2 py-1 rounded-lg bg-white border border-[#dccdb8] text-[#2c1810] hover:border-[#c4883e]"
+                        className="text-[10px] font-semibold px-2 py-1 rounded-lg bg-[#3a2115] border border-[#c4883e]/40 text-[#faf6f0] hover:border-[#c4883e]"
                       >
                         All
                       </button>
                       <button
                         type="button"
                         onClick={selectWeekdayWorkingDates}
-                        className="text-[10px] font-semibold px-2 py-1 rounded-lg bg-white border border-[#dccdb8] text-[#2c1810] hover:border-[#c4883e]"
+                        className="text-[10px] font-semibold px-2 py-1 rounded-lg bg-[#3a2115] border border-[#c4883e]/40 text-[#faf6f0] hover:border-[#c4883e]"
                       >
                         Mon–Fri
                       </button>
@@ -3534,7 +3534,7 @@ const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, end
                           className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition ${
                             active
                               ? "bg-[#2c1810] text-[#faf6f0] border-[#2c1810] shadow-sm"
-                              : "bg-white text-[#6b5144] border-[#dccdb8] opacity-75 hover:opacity-100"
+                              : "bg-[#3a2115] text-[#c9b18c] border-[#c4883e]/40 opacity-75 hover:opacity-100"
                           }`}
                         >
                           {formatDateWithWeekday(d)}
@@ -3547,7 +3547,7 @@ const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, end
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#e8dcc4] mb-1">
                     Daily Start Time *
                   </label>
                   <input
@@ -3555,11 +3555,11 @@ const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, end
                     required
                     value={startTime}
                     onChange={(e) => setStartTime(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#dccdb8] text-xs"
+                    className="w-full px-3 py-2.5 rounded-xl bg-[#3a2115] border border-[#c4883e]/40 text-xs"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#e8dcc4] mb-1">
                     Daily End Time *
                   </label>
                   <input
@@ -3567,13 +3567,13 @@ const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, end
                     required
                     value={endTime}
                     onChange={(e) => setEndTime(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#dccdb8] text-xs"
+                    className="w-full px-3 py-2.5 rounded-xl bg-[#3a2115] border border-[#c4883e]/40 text-xs"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#e8dcc4] mb-1">
                   Client Street Address (Louisville Area) *
                 </label>
                 <input
@@ -3582,12 +3582,12 @@ const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, end
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                   placeholder="e.g., 1422 Willow Ave, Louisville, KY 40204"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#dccdb8] text-xs"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#3a2115] border border-[#c4883e]/40 text-xs"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#e8dcc4] mb-1">
                   Site Access & Other Site Notes
                 </label>
                 <input
@@ -3595,25 +3595,25 @@ const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, end
                   value={siteNotes}
                   onChange={(e) => setSiteNotes(e.target.value)}
                   placeholder="Lockbox PIN, driveway parking, pet notes..."
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#dccdb8] text-xs"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#3a2115] border border-[#c4883e]/40 text-xs"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1">
-                  Photo Folder Link (Google Drive)</label><div className="mt-2 flex flex-wrap gap-2"><button type="button" onClick={listDrivePhotoFolders} disabled={driveBusy} className="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-[#2c1810] text-white disabled:opacity-50">{driveBusy ? "Working..." : "Choose folder..."}</button><button type="button" onClick={createDrivePhotoFolder} disabled={driveBusy} className="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-white text-[#2c1810] border border-[#dccdb8] disabled:opacity-50">Create new folder...</button><a href={DRIVE_PHOTOS_PARENT_URL} target="_blank" rel="noreferrer" className="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-white text-[#2c1810] border border-[#dccdb8]">Open parent folder in Drive</a></div>{drivePickerMsg && (<p className="mt-2 text-[11px] leading-relaxed text-[#8b8578]">{drivePickerMsg}</p>)}{drivePickerOpen && (<ul className="mt-2 space-y-1">{driveFolders.map((f) => (<li key={f.id}><button type="button" onClick={() => { setPhotoFolderLink(f.webViewLink || ("https://drive.google.com/drive/folders/" + f.id)); setDrivePickerOpen(false); setDrivePickerMsg("Selected \"" + f.name + "\"."); }} className="w-full text-left text-[12px] px-2.5 py-1.5 rounded-lg bg-white text-[#2c1810] border border-[#dccdb8]">{f.name}</button></li>))}</ul>)}<input type="url" value={photoFolderLink} onChange={(e) => setPhotoFolderLink(e.target.value)} placeholder="https://drive.google.com/drive/folders/..." className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#dccdb8] text-xs" /><p className="text-[11px] text-[#8D6E63] mt-1">Paste the Drive folder for this job (e.g. a subfolder of "Space Shift Crew - Job Photos").</p></div><div><label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1">Shift Tasks (One per line)
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#e8dcc4] mb-1">
+                  Photo Folder Link (Google Drive)</label><div className="mt-2 flex flex-wrap gap-2"><button type="button" onClick={listDrivePhotoFolders} disabled={driveBusy} className="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-[#2c1810] text-white disabled:opacity-50">{driveBusy ? "Working..." : "Choose folder..."}</button><button type="button" onClick={createDrivePhotoFolder} disabled={driveBusy} className="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-[#3a2115] text-[#faf6f0] border border-[#c4883e]/40 disabled:opacity-50">Create new folder...</button><a href={DRIVE_PHOTOS_PARENT_URL} target="_blank" rel="noreferrer" className="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-[#3a2115] text-[#faf6f0] border border-[#c4883e]/40">Open parent folder in Drive</a></div>{drivePickerMsg && (<p className="mt-2 text-[11px] leading-relaxed text-[#8b8578]">{drivePickerMsg}</p>)}{drivePickerOpen && (<ul className="mt-2 space-y-1">{driveFolders.map((f) => (<li key={f.id}><button type="button" onClick={() => { setPhotoFolderLink(f.webViewLink || ("https://drive.google.com/drive/folders/" + f.id)); setDrivePickerOpen(false); setDrivePickerMsg("Selected \"" + f.name + "\"."); }} className="w-full text-left text-[12px] px-2.5 py-1.5 rounded-lg bg-[#3a2115] text-[#faf6f0] border border-[#c4883e]/40">{f.name}</button></li>))}</ul>)}<input type="url" value={photoFolderLink} onChange={(e) => setPhotoFolderLink(e.target.value)} placeholder="https://drive.google.com/drive/folders/..." className="w-full px-3.5 py-2.5 rounded-xl bg-[#3a2115] border border-[#c4883e]/40 text-xs" /><p className="text-[11px] text-[#8D6E63] mt-1">Paste the Drive folder for this job (e.g. a subfolder of "Space Shift Crew - Job Photos").</p></div><div><label className="block text-[11px] font-semibold uppercase tracking-wider text-[#e8dcc4] mb-1">Shift Tasks (One per line)
                 </label>
                 <textarea
                   rows={3}
                   value={tasksText}
                   onChange={(e) => setTasksText(e.target.value)}
                   placeholder={"Empty & sort kitchen cabinets\nInstall drawer organizers\nLabel clear pantry bins"}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#dccdb8] text-xs"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#3a2115] border border-[#c4883e]/40 text-xs"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e] mb-1">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#e8dcc4] mb-1">
                   Crew Notes & Supplies Needed
                 </label>
                 <textarea
@@ -3621,23 +3621,23 @@ const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, end
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Bring label maker, step stool, or furniture sliders..."
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#dccdb8] text-xs"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#3a2115] border border-[#c4883e]/40 text-xs"
                 />
               </div>
 
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c3d2e]">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#e8dcc4]">
                     Invite / Assign Crew Members
                   </label>
                   {effectiveLimit !== null && (
-                    <span className="text-[10px] font-bold text-[#8f5f24]">
+                    <span className="text-[10px] font-bold text-[#e8b878]">
                       {acceptedCount} / {effectiveLimit} Spots Confirmed
                     </span>
                   )}
                 </div>
                 {crewRoster.length === 0 ? (
-                  <p className="text-xs italic text-[#6b5144] bg-[#f4ede2] p-3 rounded-xl">
+                  <p className="text-xs italic text-[#c9b18c] bg-[#2c1810] p-3 rounded-xl">
                     No crew accounts registered yet. Once crew members create their accounts, they appear here.
                   </p>
                 ) : (
@@ -3654,7 +3654,7 @@ const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, end
                           className={`w-full p-3 rounded-xl border transition ${
                             selected
                               ? "bg-[#2c1810] text-[#faf6f0] border-[#2c1810]"
-                              : "bg-white text-[#2c1810] border-[#dccdb8]"
+                              : "bg-[#3a2115] text-[#faf6f0] border-[#c4883e]/40"
                           }`}
                         >
                           <button
@@ -3673,7 +3673,7 @@ const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, end
                             </div>
                             <span
                               className={`w-5 h-5 rounded-full flex items-center justify-center border ${
-                                selected ? "bg-[#c4883e] border-[#c4883e] text-[#2c1810]" : "border-[#dccdb8]"
+                                selected ? "bg-[#c4883e] border-[#c4883e] text-[#faf6f0]" : "border-[#c4883e]/40"
                               }`}
                             >
                               {selected && <Icon name="check" className="w-3.5 h-3.5" />}
@@ -3689,7 +3689,7 @@ const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, end
                                   onClick={() => setMemberStatus(member.uid, "pending")}
                                   className={`px-2 py-0.5 rounded-full font-bold ${
                                     status === "pending"
-                                      ? "bg-amber-300 text-[#2c1810]"
+                                      ? "bg-amber-300 text-[#faf6f0]"
                                       : "bg-[#3e2318] text-[#e5dac9]"
                                   }`}
                                 >
@@ -3701,7 +3701,7 @@ const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, end
                                   onClick={() => setMemberStatus(member.uid, "accepted")}
                                   className={`px-2 py-0.5 rounded-full font-bold disabled:opacity-40 ${
                                     status === "accepted"
-                                      ? "bg-emerald-400 text-[#2c1810]"
+                                      ? "bg-emerald-400 text-[#faf6f0]"
                                       : "bg-[#3e2318] text-[#e5dac9]"
                                   }`}
                                 >
@@ -3717,11 +3717,11 @@ const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, end
                 )}
               </div>
 
-              {error && <p className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2">{error}</p>} <div className="pt-2 flex gap-2.5 sticky bottom-0 bg-[#faf6f0]">
+              {error && <p className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2">{error}</p>} <div className="pt-2 flex gap-2.5 sticky bottom-0 bg-[#3a2115]">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="flex-1 py-3 rounded-xl border border-[#dccdb8] bg-white text-xs font-semibold text-[#5c3d2e]"
+                  className="flex-1 py-3 rounded-xl border border-[#c4883e]/40 bg-[#3a2115] text-xs font-semibold text-[#e8dcc4]"
                 >
                   Cancel
                 </button>
@@ -3747,24 +3747,24 @@ const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, end
       return (
         <div className="space-y-5">
           <div>
-            <h2 className="font-cinzel text-xl font-semibold tracking-wide text-[#2c1810]">Time-Off & Weekly Schedules</h2>
-            <p className="text-xs text-[#6b5144]">Approve requests & review recurring crew off days</p>
+            <h2 className="font-cinzel text-xl font-semibold tracking-wide text-[#faf6f0]">Time-Off & Weekly Schedules</h2>
+            <p className="text-xs text-[#c9b18c]">Approve requests & review recurring crew off days</p>
           </div>
 
           {recurringCrew.length > 0 && (
-            <div className="bg-[#f4ede2] border border-[#e5dac9] rounded-2xl p-4 space-y-2.5">
-              <h3 className="font-cinzel text-xs font-semibold uppercase tracking-wider text-[#2c1810]">
+            <div className="bg-[#2c1810] border border-[#c4883e]/30 rounded-2xl p-4 space-y-2.5">
+              <h3 className="font-cinzel text-xs font-semibold uppercase tracking-wider text-[#faf6f0]">
                 ♦ Recurring Weekly Off Days
               </h3>
               <div className="space-y-1.5">
                 {recurringCrew.map((member) => (
-                  <div key={member.uid} className="bg-white rounded-xl px-3 py-2 border border-[#e5dac9] flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="font-bold text-[#2c1810]">{displayNameForOwnerView(member)}</span>
+                  <div key={member.uid} className="bg-[#3a2115] rounded-xl px-3 py-2 border border-[#c4883e]/30 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="font-bold text-[#faf6f0]">{displayNameForOwnerView(member)}</span>
                     <div className="flex flex-wrap gap-1">
                       {(member.recurringOffDays || []).map((r) => {
                         const dLabel = DAYS_OF_WEEK.find((d) => d.idx === r.dayOfWeek)?.short;
                         return (
-                          <span key={r.dayOfWeek} className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#faf6f0] text-[#8f5f24] border border-[#e5dac9]">
+                          <span key={r.dayOfWeek} className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#3a2115] text-[#e8b878] border border-[#c4883e]/30">
                             {dLabel}s ({formatTimeWindow(r)})
                           </span>
                         );
@@ -3777,20 +3777,20 @@ const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, end
           )}
 
           <div className="space-y-3">
-            <h3 className="font-cinzel text-sm font-semibold uppercase tracking-wider text-[#8f5f24]">
+            <h3 className="font-cinzel text-sm font-semibold uppercase tracking-wider text-[#e8b878]">
               Awaiting Decision ({pending.length})
             </h3>
             {pending.length === 0 ? (
-              <div className="bg-[#f4ede2]/70 border border-[#e5dac9] rounded-2xl p-6 text-center text-xs text-[#6b5144]">
+              <div className="bg-[#2c1810]/70 border border-[#c4883e]/30 rounded-2xl p-6 text-center text-xs text-[#c9b18c]">
                 All caught up! No pending time-off requests.
               </div>
             ) : (
               pending.map((req) => (
-                <div key={req.id} className="bg-white rounded-2xl border border-[#c4883e]/50 p-4 shadow-sm space-y-3">
+                <div key={req.id} className="bg-[#3a2115] rounded-2xl border border-[#c4883e]/50 p-4 shadow-sm space-y-3">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <p className="font-cinzel text-base font-semibold text-[#2c1810]">{displayNameForOwnerViewById(crewRoster, req.crewId, req.crewName)}</p>
-                      <p className="text-xs font-semibold text-[#8f5f24] mt-0.5">
+                      <p className="font-cinzel text-base font-semibold text-[#faf6f0]">{displayNameForOwnerViewById(crewRoster, req.crewId, req.crewName)}</p>
+                      <p className="text-xs font-semibold text-[#e8b878] mt-0.5">
                         {req.startDate === req.endDate
                           ? formatDisplayDate(req.startDate)
                           : `${formatShortDate(req.startDate)} – ${formatDisplayDate(req.endDate)}`}{" "}
@@ -3799,7 +3799,7 @@ const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, end
                     </div>
                     <div className="flex flex-col items-end gap-2"><StatusPill status={req.status} /> </div>
                   </div>
-                  <p className="text-xs text-[#4a3225] bg-[#faf6f0] p-3 rounded-xl border border-[#e5dac9]">
+                  <p className="text-xs text-[#e8dcc4] bg-[#3a2115] p-3 rounded-xl border border-[#c4883e]/30">
                     “{req.reason}”
                   </p>
                   <div className="grid grid-cols-2 gap-2.5">
@@ -3812,7 +3812,7 @@ const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, end
                     </button>
                     <button
                       onClick={() => onDecision(req.id, "denied")}
-                      className="py-2.5 rounded-xl bg-white hover:bg-red-50 text-red-700 border border-red-300 font-bold text-xs flex items-center justify-center gap-1.5 transition"
+                      className="py-2.5 rounded-xl bg-[#3a2115] hover:bg-red-50 text-red-700 border border-red-300 font-bold text-xs flex items-center justify-center gap-1.5 transition"
                     >
                       <Icon name="x" className="w-4 h-4" />
                       <span>Deny</span>
@@ -3825,22 +3825,22 @@ const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, end
 
           {past.length > 0 && (
             <div className="space-y-2.5 pt-2">
-              <h3 className="font-cinzel text-sm font-semibold uppercase tracking-wider text-[#6b5144]">
+              <h3 className="font-cinzel text-sm font-semibold uppercase tracking-wider text-[#c9b18c]">
                 Reviewed History
               </h3>
               {past.map((req) => (
-                <div key={req.id} className="bg-white/80 rounded-2xl border border-[#e5dac9] p-3.5 flex items-center justify-between gap-3">
+                <div key={req.id} className="bg-[#3a2115]/80 rounded-2xl border border-[#c4883e]/30 p-3.5 flex items-center justify-between gap-3">
                   <div>
-                    <p className="text-xs font-bold text-[#2c1810]">
+                    <p className="text-xs font-bold text-[#faf6f0]">
                       {displayNameForOwnerViewById(crewRoster, req.crewId, req.crewName)} •{" "}
-                      <span className="font-normal text-[#6b5144]">
+                      <span className="font-normal text-[#c9b18c]">
                         {req.startDate === req.endDate
                           ? formatDisplayDate(req.startDate)
                           : `${formatShortDate(req.startDate)} – ${formatDisplayDate(req.endDate)}`}{" "}
                         ({formatTimeWindow(req)})
                       </span>
                     </p>
-                    <p className="text-[11px] text-[#6b5144] mt-0.5">{req.reason}</p>{onDeleteRequest && (<button type="button" onClick={() => { if (window.confirm("Delete this reviewed time-off request?")) onDeleteRequest(req); }} className="text-[11px] font-semibold text-[#C62828] hover:underline">Delete</button>)}
+                    <p className="text-[11px] text-[#c9b18c] mt-0.5">{req.reason}</p>{onDeleteRequest && (<button type="button" onClick={() => { if (window.confirm("Delete this reviewed time-off request?")) onDeleteRequest(req); }} className="text-[11px] font-semibold text-[#C62828] hover:underline">Delete</button>)}
                   </div>
                   <div className="flex flex-col items-end gap-2"><StatusPill status={req.status} /> </div>
                 </div>
@@ -3912,28 +3912,28 @@ const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, end
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="font-cinzel text-xl font-semibold tracking-wide text-[#2c1810]">Who's Off Calendar</h2>
-              <p className="text-xs text-[#6b5144]">Tap any date to inspect scheduled jobs & crew off days</p>
+              <h2 className="font-cinzel text-xl font-semibold tracking-wide text-[#faf6f0]">Who's Off Calendar</h2>
+              <p className="text-xs text-[#c9b18c]">Tap any date to inspect scheduled jobs & crew off days</p>
             </div>
-            <div className="flex items-center gap-1 bg-[#f4ede2] p-1 rounded-xl border border-[#e5dac9]">
+            <div className="flex items-center gap-1 bg-[#2c1810] p-1 rounded-xl border border-[#c4883e]/30">
               <button
                 onClick={() => setCursor(new Date(year, month - 1, 1))}
-                className="p-1.5 rounded-lg hover:bg-white text-[#2c1810]"
+                className="p-1.5 rounded-lg hover:bg-[#3a2115] text-[#faf6f0]"
               >
                 <Icon name="chevron-left" className="w-4 h-4" />
               </button>
               <span className="text-xs font-bold px-2 min-w-[115px] text-center">{monthName}</span>
               <button
                 onClick={() => setCursor(new Date(year, month + 1, 1))}
-                className="p-1.5 rounded-lg hover:bg-white text-[#2c1810]"
+                className="p-1.5 rounded-lg hover:bg-[#3a2115] text-[#faf6f0]"
               >
                 <Icon name="chevron-right" className="w-4 h-4" />
               </button>
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-[#e5dac9] p-3 shadow-sm">
-            <div className="grid grid-cols-7 text-center text-[10px] font-bold uppercase tracking-wider text-[#6b5144] pb-2">
+          <div className="bg-[#3a2115] rounded-2xl border border-[#c4883e]/30 p-3 shadow-sm">
+            <div className="grid grid-cols-7 text-center text-[10px] font-bold uppercase tracking-wider text-[#c9b18c] pb-2">
               {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((w) => (
                 <div key={w}>{w}</div>
               ))}
@@ -3954,8 +3954,8 @@ const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, end
                       isSelected
                         ? "bg-[#2c1810] text-[#faf6f0] border-[#2c1810] shadow"
                         : isToday
-                        ? "bg-[#f4ede2] border-[#c4883e] text-[#2c1810]"
-                        : "bg-[#faf6f0]/60 border-[#efe5d6] text-[#2c1810] hover:border-[#c4883e]"
+                        ? "bg-[#2c1810] border-[#c4883e] text-[#faf6f0]"
+                        : "bg-[#3a2115]/60 border-[#efe5d6] text-[#faf6f0] hover:border-[#c4883e]"
                     }`}
                   >
                     <span className="text-xs font-semibold">{Number(iso.split("-")[2])}</span>
@@ -3967,7 +3967,7 @@ const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, end
                 );
               })}
             </div>
-            <div className="flex items-center justify-center gap-4 mt-3 pt-2 border-t border-[#f0e6d8] text-[10px] text-[#6b5144]">
+            <div className="flex items-center justify-center gap-4 mt-3 pt-2 border-t border-[#f0e6d8] text-[10px] text-[#c9b18c]">
               <span className="flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full bg-red-500" /> Crew Time Off / Recurring Off
               </span>
@@ -3977,21 +3977,21 @@ const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, end
             </div>
           </div>
 
-          <div className="bg-[#f4ede2] rounded-2xl border border-[#e5dac9] p-4 space-y-3">
-            <h3 className="font-cinzel text-sm font-semibold text-[#2c1810]">{formatDisplayDate(selectedDay)}</h3>
+          <div className="bg-[#2c1810] rounded-2xl border border-[#c4883e]/30 p-4 space-y-3">
+            <h3 className="font-cinzel text-sm font-semibold text-[#faf6f0]">{formatDisplayDate(selectedDay)}</h3>
 
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-[#6b5144] mb-1.5">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[#c9b18c] mb-1.5">
                 Crew Off ({selectedOff.length})
               </p>
               {selectedOff.length === 0 ? (
-                <p className="text-xs text-[#5c3d2e]">All crew members available on this date.</p>
+                <p className="text-xs text-[#e8dcc4]">All crew members available on this date.</p>
               ) : (
                 <div className="space-y-1.5">
                   {selectedOff.map((o) => (
-                    <div key={o.id} className="bg-white rounded-xl px-3 py-2 border border-[#e5dac9] flex items-center justify-between text-xs">
-                      <span className="font-bold text-[#2c1810]">{displayNameForOwnerViewById(crewRoster, o.crewId, o.crewName)}</span>
-                      <span className="text-[11px] font-semibold text-[#8f5f24]">
+                    <div key={o.id} className="bg-[#3a2115] rounded-xl px-3 py-2 border border-[#c4883e]/30 flex items-center justify-between text-xs">
+                      <span className="font-bold text-[#faf6f0]">{displayNameForOwnerViewById(crewRoster, o.crewId, o.crewName)}</span>
+                      <span className="text-[11px] font-semibold text-[#e8b878]">
                         {o.windowText} ({o.status === "recurring" ? "Weekly" : o.status})
                       </span>
                     </div>
@@ -4001,27 +4001,27 @@ const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, end
             </div>
 
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-[#6b5144] mb-1.5">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[#c9b18c] mb-1.5">
                 Scheduled Jobs ({selectedJobs.length})
               </p>
               {selectedJobs.length === 0 ? (
-                <p className="text-xs text-[#5c3d2e]">No jobs scheduled on this date.</p>
+                <p className="text-xs text-[#e8dcc4]">No jobs scheduled on this date.</p>
               ) : (
                 <div className="space-y-1.5">
                   {selectedJobs.map((j) => {
                     const wDates = getJobWorkingDates(j);
                     const dayNum = wDates.indexOf(selectedDay) + 1;
                     return (
-                      <div key={j.id} className="bg-white rounded-xl px-3 py-2 border border-[#e5dac9] text-xs">
+                      <div key={j.id} className="bg-[#3a2115] rounded-xl px-3 py-2 border border-[#c4883e]/30 text-xs">
                         <div className="flex items-center justify-between gap-2">
-                          <p className="font-bold text-[#2c1810]">{j.title}</p>
+                          <p className="font-bold text-[#faf6f0]">{j.title}</p>
                           {wDates.length > 1 && (
                             <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#2c1810] text-[#f3c78b] shrink-0">
                               Day {dayNum} of {wDates.length}
                             </span>
                           )}
                         </div>
-                        <p className="text-[11px] text-[#6b5144]">
+                        <p className="text-[11px] text-[#c9b18c]">
                           {formatTime12(j.startTime)} – {formatTime12(j.endTime)} • {j.address}
                         </p>
                       </div>
@@ -4039,14 +4039,14 @@ const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, end
       return (
         <div className="space-y-4">
           <div>
-            <h2 className="font-cinzel text-xl font-semibold tracking-wide text-[#2c1810]">Crew Roster</h2>
-            <p className="text-xs text-[#6b5144]">
+            <h2 className="font-cinzel text-xl font-semibold tracking-wide text-[#faf6f0]">Crew Roster</h2>
+            <p className="text-xs text-[#c9b18c]">
               Private directory — only you can view crew contact details
             </p>
           </div>
 
           {visibleRoster.length === 0 ? (
-            <div className="bg-[#f4ede2]/70 border border-[#e5dac9] rounded-2xl p-8 text-center text-xs text-[#6b5144]">
+            <div className="bg-[#2c1810]/70 border border-[#c4883e]/30 rounded-2xl p-8 text-center text-xs text-[#c9b18c]">
               Share your live app link with your team so they can create their Crew Member logins.
             </div>
           ) : (
@@ -4054,13 +4054,13 @@ const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, end
               {visibleRoster.map((member) => {
                 const assignedCount = jobs.filter((j) => (j.assignedCrewIds || []).includes(member.uid)).length; const declinedCount = jobs.filter((j) => (j.responses || {})[member.uid] === "declined" || Object.keys(((j.dayResponses || {})[member.uid]) || {}).some((d) => ((j.dayResponses || {})[member.uid] || {})[d] === "declined")).length;
                 return (
-                  <div key={member.uid} className="bg-white rounded-2xl border border-[#e5dac9] p-4 flex items-center justify-between gap-3">
+                  <div key={member.uid} className="bg-[#3a2115] rounded-2xl border border-[#c4883e]/30 p-4 flex items-center justify-between gap-3">
                     <div>
-                      <p className="font-cinzel text-base font-semibold text-[#2c1810]">{displayNameForOwnerView(member)}</p>
-                      <p className="text-xs text-[#6b5144]">{member.email}</p>
-                      {member.phone && <p className="text-xs text-[#8f5f24] font-medium mt-0.5">{member.phone}</p>}{!member.isOwner && (member.email || "").toLowerCase() !== OWNER_EMAIL && onDeleteMember && (<button type="button" onClick={() => { if (window.confirm("Are you sure? This removes " + member.name + " from the crew roster")) onDeleteMember(member); }} className="text-[11px] font-semibold text-[#C62828] hover:underline mt-1">Remove</button>)}
+                      <p className="font-cinzel text-base font-semibold text-[#faf6f0]">{displayNameForOwnerView(member)}</p>
+                      <p className="text-xs text-[#c9b18c]">{member.email}</p>
+                      {member.phone && <p className="text-xs text-[#e8b878] font-medium mt-0.5">{member.phone}</p>}{!member.isOwner && (member.email || "").toLowerCase() !== OWNER_EMAIL && onDeleteMember && (<button type="button" onClick={() => { if (window.confirm("Are you sure? This removes " + member.name + " from the crew roster")) onDeleteMember(member); }} className="text-[11px] font-semibold text-[#C62828] hover:underline mt-1">Remove</button>)}
                     </div>
-                    <span className="text-[11px] font-semibold px-3 py-1 rounded-full bg-[#f4ede2] text-[#2c1810] border border-[#e5dac9]">
+                    <span className="text-[11px] font-semibold px-3 py-1 rounded-full bg-[#2c1810] text-[#faf6f0] border border-[#c4883e]/30">
                       {assignedCount} {assignedCount === 1 ? "Job" : "Jobs"}{declinedCount > 0 && (<span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#ffebee] text-[#C62828] border border-[#ffcdd2] ml-1">{declinedCount} Declined</span>)}
                     </span>
                   </div>
