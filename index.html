@@ -1566,7 +1566,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                 const dayStatuses = wDates.map((d) => getEffectiveDayResponse(job, currentUid, d)); const acceptedDayCount = dayStatuses.filter((s) => s === "accepted").length; const declinedDayCount = dayStatuses.filter((s) => s === "declined").length; const lockedOut = isFull && myStatus !== "accepted" && acceptedDayCount === 0; const isPartiallyConfirmed = isMultiDay && acceptedDayCount > 0 && acceptedDayCount < dayStatuses.length; const chipLabel = isPartiallyConfirmed ? "Partially confirmed — Working " + acceptedDayCount + " of " + dayStatuses.length + " days" : isMultiDay && dayStatuses.length > 0 && acceptedDayCount === dayStatuses.length ? "Confirmed: Working" : isMultiDay && dayStatuses.length > 0 && declinedDayCount === dayStatuses.length ? "Declined" : myStatus === "accepted" ? "Confirmed: Working" : myStatus === "declined" ? "Declined" : lockedOut ? "Job Full — All Spots Claimed" : "Awaiting your response"; const chipClass = isPartiallyConfirmed ? "bg-amber-100 text-amber-800" : isMultiDay && dayStatuses.length > 0 && acceptedDayCount === dayStatuses.length ? "bg-emerald-100 text-emerald-800" : isMultiDay && dayStatuses.length > 0 && declinedDayCount === dayStatuses.length ? "bg-red-100 text-red-800" : myStatus === "accepted" ? "bg-emerald-100 text-emerald-800" : myStatus === "declined" ? "bg-red-100 text-red-800" : lockedOut ? "bg-stone-200 text-stone-700" : "bg-amber-100 text-amber-800";
 
                 return (
-                  <article key={job.id} data-tour="job-card" className="bg-[#3a2115] rounded-2xl border border-[#c4883e]/25 shadow-sm overflow-hidden">
+                  <article key={job.id} data-tour="job-card" className="bg-[#4A2C1A] rounded-2xl border border-[#c4883e]/45 shadow-sm overflow-hidden">
                     <div className="bg-[#2c1810] px-4 py-3 border-b border-[#c4883e]/30 flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <ServiceBadges job={job} compact />
@@ -1668,7 +1668,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                           </span>
                         </div>
 
-                        {isMultiDay && (<div className="bg-[#3a2115] rounded-xl p-3 border border-[#c4883e]/30 space-y-2"><p className="text-[10px] font-bold uppercase tracking-wider text-[#c9b18c]">Choose your days — accept only the days you can work</p><div className="grid grid-cols-2 gap-2"><button type="button" onClick={() => onRespond(job, "accepted")} className="py-2.5 px-3 rounded-xl text-xs font-bold bg-emerald-700 text-white">Accept all days</button><button type="button" disabled={myStatus === "declined"} onClick={() => setConfirmDecline({job, dateISO: null})} className="py-2.5 px-3 rounded-xl text-xs font-bold bg-[#3a2115] text-red-800 border border-red-300">Decline all days</button></div>{wDates.map((d) => { const dayResp = getEffectiveDayResponse(job, currentUid, d); const dayCount = getDayAcceptedCount(job, d); const dayFull = job.maxWorkers !== null && job.maxWorkers !== undefined && job.maxWorkers > 0 && dayCount >= job.maxWorkers && dayResp !== "accepted"; const daySpots = job.maxWorkers ? dayCount + "/" + job.maxWorkers + " spots" : dayCount + " confirmed"; return (<div key={d} className="bg-[#3a2115] rounded-xl border border-[#c4883e]/30 p-2.5 space-y-2"><div className="flex items-center justify-between gap-2"><span className="text-xs font-bold text-[#faf6f0]">{formatDateWithWeekday(d)}</span><span className="text-[11px] font-semibold text-[#c9b18c]">{daySpots}</span></div><div className="grid grid-cols-2 gap-2"><button type="button" disabled={dayFull} onClick={() => onRespondDay(job, d, "accepted")} aria-pressed={dayResp === "accepted"} className={`py-2.5 px-2 rounded-xl text-xs font-bold border ${dayResp === "accepted" ? "bg-emerald-700 text-white border-emerald-700" : dayFull ? "bg-stone-100 text-stone-400 border-stone-200 cursor-not-allowed" : "bg-[#3a2115] text-emerald-800 border-emerald-300"}`}>{dayFull ? "Day Full" : dayResp === "accepted" ? "✓ Can work it" : "I can work it"}</button><button type="button" disabled={dayResp === "declined"} onClick={() => setConfirmDecline({job, dateISO: d})} aria-pressed={dayResp === "declined"} className={`py-2.5 px-2 rounded-xl text-xs font-bold border ${dayResp === "declined" ? "bg-red-700 text-white border-red-700" : "bg-[#3a2115] text-red-800 border-red-300"}`}>{dayResp === "declined" ? "✓ Can't work it" : "I can't"}</button></div>{dayResp === "pending" && (<p className="text-[11px] font-semibold text-amber-800">Awaiting your response for this day</p>)}</div>); })}</div>)} {lockedOut && (
+                        {isMultiDay && (<div className="bg-[#3a2115] rounded-xl p-3 border border-[#c4883e]/30 space-y-2"><p className="text-[10px] font-bold uppercase tracking-wider text-[#c9b18c]">Choose your days — accept only the days you can work</p><div className="grid grid-cols-2 gap-2"><button type="button" onClick={() => onRespond(job, "accepted")} className="py-2.5 px-3 rounded-xl text-xs font-bold bg-[#C75B39] text-white">Accept all days</button><button type="button" disabled={myStatus === "declined"} onClick={() => setConfirmDecline({job, dateISO: null})} className="py-2.5 px-3 rounded-xl text-xs font-bold bg-[#3a2115] text-red-800 border border-red-300">Decline all days</button></div>{wDates.map((d) => { const dayResp = getEffectiveDayResponse(job, currentUid, d); const dayCount = getDayAcceptedCount(job, d); const dayFull = job.maxWorkers !== null && job.maxWorkers !== undefined && job.maxWorkers > 0 && dayCount >= job.maxWorkers && dayResp !== "accepted"; const daySpots = job.maxWorkers ? dayCount + "/" + job.maxWorkers + " spots" : dayCount + " confirmed"; return (<div key={d} className="bg-[#3a2115] rounded-xl border border-[#c4883e]/30 p-2.5 space-y-2"><div className="flex items-center justify-between gap-2"><span className="text-xs font-bold text-[#faf6f0]">{formatDateWithWeekday(d)}</span><span className="text-[11px] font-semibold text-[#c9b18c]">{daySpots}</span></div><div className="grid grid-cols-2 gap-2"><button type="button" disabled={dayFull} onClick={() => onRespondDay(job, d, "accepted")} aria-pressed={dayResp === "accepted"} className={`py-2.5 px-2 rounded-xl text-xs font-bold border ${dayResp === "accepted" ? "bg-[#C75B39] text-white border-emerald-700" : dayFull ? "bg-stone-100 text-stone-400 border-stone-200 cursor-not-allowed" : "bg-[#3a2115] text-emerald-800 border-emerald-300"}`}>{dayFull ? "Day Full" : dayResp === "accepted" ? "✓ Can work it" : "I can work it"}</button><button type="button" disabled={dayResp === "declined"} onClick={() => setConfirmDecline({job, dateISO: d})} aria-pressed={dayResp === "declined"} className={`py-2.5 px-2 rounded-xl text-xs font-bold border ${dayResp === "declined" ? "bg-red-700 text-white border-red-700" : "bg-[#3a2115] text-red-800 border-red-300"}`}>{dayResp === "declined" ? "✓ Can't work it" : "I can't"}</button></div>{dayResp === "pending" && (<p className="text-[11px] font-semibold text-amber-800">Awaiting your response for this day</p>)}</div>); })}</div>)} {lockedOut && (
                           <div className="bg-red-50 border border-red-200 rounded-xl px-3 py-2 text-xs text-red-800 flex items-center gap-2">
                             <Icon name="lock" className="w-3.5 h-3.5 shrink-0 text-red-600" />
                             <span>All worker spots on this shift have been claimed.</span>
@@ -1681,7 +1681,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                             onClick={() => onRespond(job, "accepted")}
                             className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border transition ${
                               myStatus === "accepted"
-                                ? "bg-emerald-700 text-white border-emerald-700 shadow-sm"
+                                ? "bg-[#C75B39] text-white border-emerald-700 shadow-sm"
                                 : lockedOut
                                 ? "bg-stone-100 text-stone-400 border-stone-200 cursor-not-allowed"
                                 : "bg-[#3a2115] text-emerald-800 border-emerald-300 hover:bg-emerald-50"
@@ -2935,7 +2935,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                 const unassignedCrew = crewRoster.filter((c) => !(job.assignedCrewIds || []).includes(c.uid));
 
                 return (
-                  <article key={job.id} className="bg-[#3a2115] rounded-2xl border border-[#c4883e]/25 shadow-sm overflow-hidden">
+                  <article key={job.id} className="bg-[#4A2C1A] rounded-2xl border border-[#c4883e]/45 shadow-sm overflow-hidden">
                     <div className="bg-[#2c1810] px-4 py-2.5 border-b border-[#c4883e]/30 flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <ServiceBadges job={job} compact />
@@ -3392,7 +3392,7 @@ const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, end
                     onClick={() => setShowOtherCat((prev) => !prev)}
                     className={`px-3 py-1.5 rounded-full text-xs font-semibold border flex items-center gap-1 transition ${
                       showOtherCat
-                        ? "bg-[#c4883e] text-white border-[#c4883e] shadow-sm"
+                        ? "bg-[#C75B39] text-white border-[#C75B39] shadow-sm"
                         : "bg-[#3a2115] text-[#e8b878] border-[#c4883e]/50 hover:bg-[#2c1810]"
                     }`}
                   >
@@ -3689,7 +3689,7 @@ const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, end
                             </div>
                             <span
                               className={`w-5 h-5 rounded-full flex items-center justify-center border ${
-                                selected ? "bg-[#c4883e] border-[#c4883e] text-[#faf6f0]" : "border-[#c4883e]/40"
+                                selected ? "bg-[#C75B39] border-[#C75B39] text-[#faf6f0]" : "border-[#c4883e]/40"
                               }`}
                             >
                               {selected && <Icon name="check" className="w-3.5 h-3.5" />}
@@ -3821,7 +3821,7 @@ const spanDates = useMemo(() => enumerateDatesBetween(date, endDate), [date, end
                   <div className="grid grid-cols-2 gap-2.5">
                     <button
                       onClick={() => onDecision(req.id, "approved")}
-                      className="py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition"
+                      className="py-2.5 rounded-xl bg-[#C75B39] hover:bg-[#B04E30] text-white font-bold text-xs flex items-center justify-center gap-1.5 transition"
                     >
                       <Icon name="check" className="w-4 h-4" />
                       <span>Approve</span>
