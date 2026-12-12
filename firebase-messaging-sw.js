@@ -21,9 +21,22 @@ self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim(
 const messaging = firebase.messaging();
 
 messaging.onBackgroundMessage(function (payload) {
-  const title = (payload && payload.notification && payload.notification.title) || "Space Shift Crew";
-  const body = (payload && payload.notification && payload.notification.body) || "";
-  const options = { body: body, data: (payload && payload.data) || {}, icon: "/Space-Shift-Crew/icon-192.png", badge: "/Space-Shift-Crew/icon-192.png" };
+  // The Cloud Function sends a data-only payload, so this handler is the one
+  // and only display path. Title/body arrive in payload.data (fall back to a
+  // notification payload for any message sent by an older function version).
+  const data = (payload && payload.data) || {};
+  const title = data.title || (payload && payload.notification && payload.notification.title) || "Space Shift Crew";
+  const body = data.body || (payload && payload.notification && payload.notification.body) || "";
+  const options = {
+    body: body,
+    data: data,
+    icon: "/Space-Shift-Crew/icon-192.png",
+    badge: "/Space-Shift-Crew/icon-192.png",
+    // Tag with the notification's id so a duplicate delivery replaces the
+    // existing alert instead of posting a second identical one.
+    tag: data.notificationId || undefined,
+    vibrate: [200, 100, 200]
+  };
   return self.registration.showNotification(title, options);
 });
 
