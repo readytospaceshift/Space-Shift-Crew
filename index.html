@@ -1976,8 +1976,8 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                     )}
 
                     <div className="flex items-center justify-between gap-2 pt-1">
-                      <label className="cursor-pointer px-3 py-2 rounded-xl bg-[#2c1810] hover:bg-[#e5dac9] text-[#faf6f0] text-xs font-semibold flex items-center gap-1.5 transition">
-                        <Icon name="image" className="w-4 h-4 text-[#c4883e]" />
+                      <label className="cursor-pointer px-4 py-3 rounded-xl bg-[#2c1810] hover:bg-[#4a2c1a] text-[#faf6f0] text-sm font-semibold flex items-center gap-2 transition border border-[#c4883e]/40">
+                        <Icon name="image" className="w-5 h-5 text-[#c4883e]" />
                         <span>{postPhoto ? "Change Photo" : "Attach Photo"}</span>
                         <input type="file" accept="image/*" onChange={handleAttachPhoto} className="hidden" />
                       </label>
@@ -1990,6 +1990,22 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                         <Icon name="send" className="w-3.5 h-3.5" />
                         <span>{posting ? "Posting..." : "Post Update"}</span>
                       </button>
+                    </div>
+
+                    <p className="text-[11px] text-[#e8b878] font-semibold">📸 Take as many photos as you can — they help Carey make posts and reels!</p>
+
+                    <div className="rounded-xl border border-[#c4883e]/40 bg-[#2c1810] p-3 space-y-1.5">
+                      <p className="text-xs font-bold text-[#faf6f0] flex items-center gap-1.5">
+                        <Icon name="camera" className="w-4 h-4 text-[#c4883e]" /> Videos for Reels
+                      </p>
+                      <p className="text-[11px] text-[#c9b18c]">Short clips are gold for reels — film a little before, during and after!</p>
+                      {activeJob.photoFolderLink ? (
+                        <a href={activeJob.photoFolderLink} target="_blank" rel="noreferrer" className="block text-center px-4 py-3 rounded-xl bg-[#c4883e] hover:bg-[#ad7430] text-white text-sm font-bold transition">
+                          🎬 Upload a Video
+                        </a>
+                      ) : (
+                        <p className="text-[11px] text-[#bfa77f]">Ask Carey to add this job's photo folder link so you can upload videos.</p>
+                      )}
                     </div>
                   </form>
 
