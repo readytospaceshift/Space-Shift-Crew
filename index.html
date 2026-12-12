@@ -515,10 +515,11 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
     // the same device does not re-trigger it. The Settings tab can replay both
     // the wizard and the tour at any time.
     const SSC_SETUP_DONE_KEY = "ssc_setup_done";
+    const SSC_TIMEOFF_DETOUR_KEY = "ssc_timeoff_detour";
     function sscIsStandalone() { try { return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || !!navigator.standalone; } catch (e) { return false; } }
     function sscIsIOS() { try { var ua = navigator.userAgent || ""; return /iphone|ipad|ipod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); } catch (e) { return false; } }
     const TOUR_STEPS = [
-      { tab: "available", target: "nav-available", fallback: "nav-jobs", title: "Available Jobs", text: "This is Available Jobs — new shifts Carey posts show up here. The badge on a job shows how many spots are still open." },
+      { tab: "available", target: "job-board", fallback: "nav-available", title: "Your Job Board", text: "Check out the Job Board — this is where all of your jobs live. Upcoming jobs are here, past jobs are here too, and jobs waiting on your response are flagged right on the card. Don't worry about taking it all in at once — just know this is home base." },
       { tab: "available", target: "job-card", fallback: "nav-available", title: "Accept or Decline", text: "On each job card, tap Accept for a job you can work or Decline if you can't. For a multi-day job you can pick just the days that work for you." },
       { tab: "clock", target: "nav-clock", fallback: null, title: "Time Clock", text: "Clock in here when you arrive at a job — the app asks for a quick photo — and clock out when you're done. Your hours are saved automatically." },
       { tab: "timeoff", target: "timeoff-form", fallback: "nav-timeoff", title: "Time Off & Availability", text: "Request specific days off here, and set your regular weekly days off (like every Sunday) so Carey sees them when she's scheduling." },
@@ -546,15 +547,23 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
 
       const [activeTab, setActiveTab] = useState("available");
       const [lightboxPhoto, setLightboxPhoto] = useState(null); const [notifications, setNotifications] = useState([]); const [alertsOpen, setAlertsOpen] = useState(false);
-      const [setupWizardOpen, setSetupWizardOpen] = useState(false); const setupAutoCheckedRef = useRef(false); const [tourIndex, setTourIndex] = useState(-1); const [tourRect, setTourRect] = useState(null); const tourRunRef = useRef(0);
+      const [setupWizardOpen, setSetupWizardOpen] = useState(false); const setupAutoCheckedRef = useRef(false); const [tourIndex, setTourIndex] = useState(-1); const [tourRect, setTourRect] = useState(null); const tourRunRef = useRef(0); const [timeOffDetour, setTimeOffDetour] = useState(() => { try { return !!sessionStorage.getItem(SSC_TIMEOFF_DETOUR_KEY); } catch (e) { return false; } }); const detourSetAtRef = useRef(Date.now());
       useEffect(() => { if (!userProfile || setupAutoCheckedRef.current) return; setupAutoCheckedRef.current = true; let done = false; try { done = !!localStorage.getItem(SSC_SETUP_DONE_KEY); } catch (e) {} if (!done) { const t = setTimeout(() => setSetupWizardOpen(true), 700); return () => clearTimeout(t); } }, [userProfile]);
       const markSetupDone = () => { try { localStorage.setItem(SSC_SETUP_DONE_KEY, "1"); } catch (e) {} };
+      const setDetourFlag = (on) => { setTimeOffDetour(on); if (on) { detourSetAtRef.current = Date.now(); } try { if (on) { sessionStorage.setItem(SSC_TIMEOFF_DETOUR_KEY, "1"); } else { sessionStorage.removeItem(SSC_TIMEOFF_DETOUR_KEY); } } catch (e) {} };
+      // If the user wanders off to another tab on their own, the wizard's Time
+      // Off detour is over — clear the flag so the "Continue setup" pill never
+      // lingers in normal use. The grace window covers the owner Crew-View
+      // switch, which briefly passes through the "available" tab on its way
+      // to Time Off.
+      useEffect(() => { if (timeOffDetour && activeTab !== "timeoff" && (Date.now() - detourSetAtRef.current > 1500)) { setDetourFlag(false); } }, [activeTab, timeOffDetour]);
       const endSpotlightTour = () => { tourRunRef.current += 1; setTourIndex(-1); setTourRect(null); };
       const goToTourStep = (idx) => { if (idx < 0) idx = 0; if (idx >= TOUR_STEPS.length) { endSpotlightTour(); return; } const run = ++tourRunRef.current; const step = TOUR_STEPS[idx]; setTourIndex(idx); setTourRect(null); if (step.tab) setActiveTab(step.tab); let attempts = 0; const tryMeasure = () => { if (tourRunRef.current !== run) return; attempts += 1; let el = step.target ? document.querySelector('[data-tour="' + step.target + '"]') : null; if (!el && step.fallback) el = document.querySelector('[data-tour="' + step.fallback + '"]'); if (el) { try { el.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {} setTimeout(() => { if (tourRunRef.current !== run) return; const r = el.getBoundingClientRect(); if (r && (r.width > 0 || r.height > 0)) { setTourRect({ top: r.top, left: r.left, width: r.width, height: r.height }); } else { goToTourStep(idx + 1); } }, 340); } else if (attempts < 12) { setTimeout(tryMeasure, 150); } else { goToTourStep(idx + 1); } }; setTimeout(tryMeasure, 130); };
       const startSpotlightTour = () => { const isOwnerUser = !!(userProfile && userProfile.role === "owner"); if (isOwnerUser && !ownerCrewPreview) { toggleOwnerCrewPreview(); setTimeout(() => goToTourStep(0), 650); } else { goToTourStep(0); } };
       const handleWizardFinish = () => { markSetupDone(); setSetupWizardOpen(false); setTimeout(() => startSpotlightTour(), 400); };
       const handleWizardExit = () => { markSetupDone(); setSetupWizardOpen(false); };
-      const handleWizardOpenTimeOff = () => { markSetupDone(); setSetupWizardOpen(false); setActiveTab("timeoff"); };
+      const handleWizardOpenTimeOff = () => { setSetupWizardOpen(false); setDetourFlag(true); const isOwnerUser = !!(userProfile && userProfile.role === "owner"); if (isOwnerUser && !ownerCrewPreview) { toggleOwnerCrewPreview(); setTimeout(() => setActiveTab("timeoff"), 120); } else { setActiveTab("timeoff"); } };
+      const handleContinueSetupFromTimeOff = () => { setDetourFlag(false); markSetupDone(); setTimeout(() => startSpotlightTour(), 350); };
       const handleStartSetupTour = () => { setSetupWizardOpen(true); };
       useEffect(() => { if (tourIndex < 0) return; const onResize = () => { const step = TOUR_STEPS[tourIndex]; if (!step) return; let el = step.target ? document.querySelector('[data-tour="' + step.target + '"]') : null; if (!el && step.fallback) el = document.querySelector('[data-tour="' + step.fallback + '"]'); if (el) { const r = el.getBoundingClientRect(); if (r && (r.width > 0 || r.height > 0)) setTourRect({ top: r.top, left: r.left, width: r.width, height: r.height }); } }; window.addEventListener("resize", onResize); return () => window.removeEventListener("resize", onResize); }, [tourIndex]);
 
@@ -1181,6 +1190,12 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
           )}
 
           <main className="flex-1 p-4 pb-24">
+            {timeOffDetour && activeTab === "timeoff" && (
+              <div className="mb-4 bg-[#faf6f0] border border-[#c4883e]/50 rounded-2xl shadow-sm p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+                <p className="text-sm text-[#5c3d2e] leading-relaxed flex-1"><strong className="text-[#2c1810]">You're in Time Off & Availability.</strong> Set your regular days off here — and when you're ready, continue setup and take the quick tour, starting with your jobs.</p>
+                <button type="button" onClick={handleContinueSetupFromTimeOff} className="px-5 py-2.5 rounded-full bg-[#8a6d2b] text-white text-sm font-semibold shrink-0">Done here? Continue setup →</button>
+              </div>
+            )}
             {isOwner ? (
               <>
                 {(activeTab === "jobs" || activeTab === "available") && (
@@ -1518,7 +1533,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
       }, [jobs, filter, today, currentUid]); const declinedEntries = useMemo(() => { if (!availableOnly) return []; const entries = []; jobs.forEach((j) => { const myStatus = (j.responses && j.responses[currentUid]) || "pending"; const wDates = getJobWorkingDates(j); const perDay = (j.dayResponses && j.dayResponses[currentUid]) || null; const hasPerDay = perDay && Object.keys(perDay).length > 0; if (myStatus === "declined" && !hasPerDay) { const first = wDates.find((d) => d >= today); if (first) entries.push({ job: j, dateISO: first, wholeJob: true }); return; } wDates.forEach((d) => { if (d >= today && getEffectiveDayResponse(j, currentUid, d) === "declined") entries.push({ job: j, dateISO: d, wholeJob: false }); }); }); entries.sort((a, b) => (a.dateISO < b.dateISO ? -1 : a.dateISO > b.dateISO ? 1 : 0)); return entries; }, [jobs, currentUid, today, availableOnly]); const declinedEmpty = (<div className="bg-[#f4ede2]/70 border border-[#e5dac9] rounded-2xl p-8 text-center"><p className="font-cinzel text-sm font-semibold text-[#2c1810]">No declined jobs — nice.</p><p className="text-xs text-[#6b5144] mt-1">Jobs and days you decline will show up here so you can change your mind.</p></div>); const declinedList = (<div className="space-y-4">{declinedEntries.map((entry) => { const job = entry.job; return (<div key={job.id + "-" + entry.dateISO} className="bg-white/80 border border-[#e5dac9] rounded-2xl p-4 shadow-sm"><div className="flex items-start justify-between gap-3"><div><h3 className="font-cinzel text-base font-semibold text-[#2c1810]">{job.title}</h3>{job.client ? (<p className="text-xs text-[#6b5144] mt-0.5">{job.client}</p>) : null}<p className="text-xs text-[#6b5144] mt-1">{entry.wholeJob ? formatJobDateRange(job) : formatDateWithWeekday(entry.dateISO)}</p></div><span className="shrink-0 rounded-full bg-[#f4ede2] border border-[#e5dac9] px-2 py-0.5 text-[11px] font-bold text-[#6b5144]">Declined</span></div><button type="button" onClick={() => { if (entry.wholeJob) { onRespond(job, "accepted"); } else { onRespondDay(job, entry.dateISO, "accepted"); } }} className="mt-3 w-full rounded-full bg-[#2c1810] px-3 py-2.5 text-sm font-bold text-[#faf6f0]">{entry.wholeJob ? "Accept job" : "Accept this day"}</button></div>); })}</div>);
 
       return (
-        <div className="space-y-4">
+        <div className="space-y-4" data-tour="job-board">
           <div className="flex items-center justify-between">
             <div>
               <h2 className="font-cinzel text-xl font-semibold tracking-wide text-[#2c1810]">{availableOnly ? "Available Jobs" : "My Assigned Shifts"}</h2>
