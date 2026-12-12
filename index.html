@@ -1048,7 +1048,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
                 </div>
               </div>
 
-              <div className="flex items-center gap-1.5 shrink-0"> <button type="button" onClick={() => setAlertsOpen((v) => !v)} title="Alerts" aria-label="Alerts" className="relative p-2 rounded-lg text-[#e5dac9] hover:text-white hover:bg-[#3e2318] transition"> <Icon name="bell" className="w-4 h-4" /> {unreadCount > 0 && (<span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#c4883e] text-[#2c1810] text-[10px] font-bold flex items-center justify-center">{unreadCount}</span>)} </button>
+              <div className="flex items-center gap-1.5 shrink-0"> <button type="button" onClick={() => setAlertsOpen((v) => !v)} title="Alerts" aria-label="Alerts" className="relative p-2 rounded-lg text-[#e5dac9] hover:text-white hover:bg-[#3e2318] transition"> <Icon name="bell" className="w-4 h-4" /> {unreadCount > 0 && (<span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#c4883e] text-[#2c1810] text-[10px] font-bold flex items-center justify-center">{unreadCount}</span>)} </button> <button type="button" onClick={() => setActiveTab("settings")} title="Settings" aria-label="Settings" className={"relative p-2 rounded-lg transition " + (activeTab === "settings" ? "bg-[#c4883e]/20 text-[#f3c78b]" : "text-[#e5dac9] hover:text-white hover:bg-[#3e2318]")}> <Icon name="settings" className="w-4 h-4" /> </button>
                 {isTrueOwner && (
                   <button
                     onClick={toggleOwnerCrewPreview}
@@ -1212,7 +1212,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
             {isOwner ? (
               <div className="grid grid-cols-6 gap-0.5">
                 <NavBtn active={activeTab === "jobs"} onClick={() => setActiveTab("jobs")} icon="briefcase" label="Jobs" />
-                <NavBtn active={activeTab === "board"} onClick={() => setActiveTab("board")} icon="message-square" label="Job Board" /> <NavBtn active={activeTab === "settings"} onClick={() => setActiveTab("settings")} icon="settings" label="Settings" />
+                <NavBtn active={activeTab === "board"} onClick={() => setActiveTab("board")} icon="message-square" label="Job Board" />  
                 <NavBtn active={activeTab === "clock"} onClick={() => setActiveTab("clock")} icon="camera" label="Hours" />
                 <NavBtn active={activeTab === "timeoff"} onClick={() => setActiveTab("timeoff")} icon="calendar-off" label="Time Off" badge={pendingRequestsCount} />
                 <NavBtn active={activeTab === "calendar"} onClick={() => setActiveTab("calendar")} icon="calendar-days" label="Calendar" />
@@ -1221,7 +1221,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
             ) : (
               <div className="grid grid-cols-5 gap-1">
                 <NavBtn active={activeTab === "available"} onClick={() => setActiveTab("available")} icon="calendar-days" label="Available Jobs" /><NavBtn active={activeTab === "jobs"} onClick={() => setActiveTab("jobs")} icon="briefcase" label="My Jobs" />
-                <NavBtn active={activeTab === "board"} onClick={() => setActiveTab("board")} icon="message-square" label="Job Board" /> <NavBtn active={activeTab === "settings"} onClick={() => setActiveTab("settings")} icon="settings" label="Settings" />
+                <NavBtn active={activeTab === "board"} onClick={() => setActiveTab("board")} icon="message-square" label="Job Board" />  
                 <NavBtn active={activeTab === "clock"} onClick={() => setActiveTab("clock")} icon="camera" label="Time Clock" badge={activeShift ? 1 : 0} />
                 <NavBtn active={activeTab === "timeoff"} onClick={() => setActiveTab("timeoff")} icon="calendar-off" label="Time Off" />
               </div>
