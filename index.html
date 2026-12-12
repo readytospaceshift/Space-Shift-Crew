@@ -1520,7 +1520,7 @@ function displayNameForOwnerViewById(roster, uid, fallbackName) {
     }
 
     function CrewJobsView({ jobs, jobsLoaded = true, availableOnly = false, currentUid, onRespond, onRespondDay, onOpenClockIn, onOpenBoard }) {
-      const [filter, setFilter] = useState("pending"); const [jobTab, setJobTab] = useState("available"); const [confirmDecline, setConfirmDecline] = useState(null);
+      const [filter, setFilter] = useState(availableOnly ? "pending" : "upcoming"); const [jobTab, setJobTab] = useState("available"); const [confirmDecline, setConfirmDecline] = useState(null);
       const today = todayISO();
 
       const filteredJobs = useMemo(() => {
