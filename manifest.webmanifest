@@ -1,6 +1,6 @@
 {
-  "name": "Space Shift Crew",
-  "short_name": "Crew",
+  "name": "Space Shift",
+  "short_name": "Space Shift",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",
